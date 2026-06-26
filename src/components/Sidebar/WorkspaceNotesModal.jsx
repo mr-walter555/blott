@@ -100,6 +100,7 @@ export default function WorkspaceNotesModal({ workspace, anchorY, onClose }) {
               icon={FileText}
               message={search ? 'No results found' : 'No notes in this workspace'}
               className="py-10"
+              centered
               action={!search && (
                 <button onClick={handleNewNote}
                   className="text-xs text-brown-500 hover:text-brown-600 font-medium transition-colors">
