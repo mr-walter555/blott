@@ -1,0 +1,1121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>Blott — Notes that think with you</title>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <script src="assets/vendor/TextPlugin.min.js"></script>
+    <style>
+      :root {
+        --bg: #0a0a0a;
+        --bg2: #000000;
+        --accent: #c87020;
+        --accent-light: #de8c3e;
+        --accent-soft: #f4d0aa;
+        --text-light: #f6f0e6;
+        --muted: #8e8b86;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: #000;
+      }
+
+      body {
+        font-family: "Montserrat", sans-serif;
+        overflow: hidden;
+      }
+
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--bg2);
+      }
+
+      .scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+      }
+      #scene1 {
+        z-index: 1;
+        opacity: 1;
+      }
+      #scene2 {
+        z-index: 2;
+        opacity: 0;
+      }
+      #scene3 {
+        z-index: 3;
+        opacity: 0;
+      }
+      #scene4 {
+        z-index: 4;
+        opacity: 0;
+      }
+      #scene5 {
+        z-index: 5;
+        opacity: 0;
+      }
+
+      /* ---------- shared dark brand stage (scene1 / scene5) ---------- */
+      .dark-stage-bg {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(ellipse 1400px 900px at 50% 42%, rgba(200, 112, 32, 0.07), transparent 65%),
+          radial-gradient(ellipse 2200px 1400px at 50% 50%, #101010, #000 72%);
+      }
+      .bloom-glow {
+        position: absolute;
+        left: 50%;
+        top: 46%;
+        width: 900px;
+        height: 900px;
+        margin-left: -450px;
+        margin-top: -450px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(200, 112, 32, 0.55) 0%, rgba(180, 92, 24, 0.22) 42%, rgba(180, 92, 24, 0) 72%);
+        opacity: 0;
+        z-index: 1;
+        will-change: transform, opacity;
+      }
+      .ring-decor {
+        position: absolute;
+        will-change: transform;
+        left: 50%;
+        top: 46%;
+        width: 940px;
+        height: 940px;
+        margin-left: -470px;
+        margin-top: -470px;
+        border-radius: 50%;
+        border: 1px solid rgba(246, 240, 230, 0.05);
+        z-index: 1;
+      }
+      .ring-decor.ring-2 {
+        width: 1080px;
+        height: 1080px;
+        margin-left: -540px;
+        margin-top: -540px;
+        border-color: rgba(246, 240, 230, 0.035);
+      }
+
+      .lockup {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 30px;
+      }
+      .logo-mark {
+        width: 108px;
+        height: 108px;
+        border-radius: 24px;
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+        transform-origin: 50% 50%;
+      }
+      .wordmark {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 900;
+        font-size: 126px;
+        letter-spacing: -0.02em;
+        color: var(--text-light);
+        line-height: 1;
+        transform-origin: 50% 50%;
+      }
+
+      /* ---------- scene 1 ---------- */
+      #s1-stage {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 34px;
+        z-index: 2;
+      }
+      #s1-tagline {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 400;
+        font-size: 40px;
+        letter-spacing: 0.01em;
+        color: var(--accent-soft);
+        opacity: 0;
+      }
+
+      /* ---------- label group (feature name + detail) ---------- */
+      .label-wrap {
+        position: absolute;
+        z-index: 6;
+      }
+      .label-wrap.bottom-left {
+        left: 120px;
+        bottom: 116px;
+      }
+      .label-wrap.top-left {
+        left: 120px;
+        top: 110px;
+      }
+      .label-group {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .label-title {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 900;
+        font-size: 60px;
+        color: var(--text-light);
+        letter-spacing: -0.01em;
+        opacity: 0;
+        transform-origin: 0% 50%;
+      }
+      .label-detail {
+        font-family: "JetBrains Mono", monospace;
+        font-weight: 400;
+        font-size: 21px;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--accent-light);
+        opacity: 0;
+        transform-origin: 0% 50%;
+      }
+
+      /* ---------- scene 2: quick capture ---------- */
+      .gradient-wallpaper {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(ellipse 1000px 780px at 80% 86%, rgba(249, 115, 22, 0.58), rgba(220, 38, 38, 0.32) 42%, rgba(220, 38, 38, 0) 70%),
+          radial-gradient(ellipse 1150px 950px at 14% 8%, rgba(139, 47, 201, 0.5), rgba(88, 28, 135, 0.28) 46%, rgba(88, 28, 135, 0) 72%),
+          #06030c;
+      }
+      .gradient-wallpaper.alt {
+        background:
+          radial-gradient(ellipse 1000px 780px at 16% 88%, rgba(249, 115, 22, 0.5), rgba(220, 38, 38, 0.3) 42%, rgba(220, 38, 38, 0) 70%),
+          radial-gradient(ellipse 1150px 950px at 84% 10%, rgba(139, 47, 201, 0.48), rgba(88, 28, 135, 0.26) 46%, rgba(88, 28, 135, 0) 72%),
+          #06030c;
+      }
+
+      .s2-card-wrap {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding-top: 250px;
+        z-index: 2;
+      }
+      .s2-card {
+        width: 660px;
+        border-radius: 20px;
+        overflow: hidden;
+        background: #fdf7f0;
+        box-shadow: 0 44px 100px rgba(0, 0, 0, 0.55);
+        opacity: 0;
+        transform-origin: 50% 40%;
+      }
+      .s2-card-header {
+        height: 58px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 22px;
+        background: linear-gradient(#fdf7f0, #f7e9d3);
+        border-bottom: 1px solid rgba(140, 90, 40, 0.16);
+      }
+      .s2-card-header-title {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 700;
+        font-size: 24px;
+        color: #8f4815;
+      }
+      .s2-card-close {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #f87171;
+      }
+      .s2-card-body {
+        padding: 34px 28px 26px;
+        min-height: 190px;
+      }
+      .s2-typed-row {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 400;
+        font-size: 30px;
+        line-height: 1.4;
+        color: #5f3315;
+      }
+      #s2-typed-placeholder {
+        color: #8a7550;
+        font-style: italic;
+      }
+      #s2-typed {
+        color: #5f3315;
+      }
+      .cursor-blink {
+        animation: blink 0.85s step-end infinite;
+      }
+      .cursor-solid {
+        animation: none;
+        opacity: 1;
+      }
+      .cursor-hide {
+        animation: none;
+        opacity: 0;
+      }
+      @keyframes blink {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0;
+        }
+      }
+      .s2-card-footer {
+        padding: 15px 28px;
+        font-family: "Montserrat", sans-serif;
+        font-style: italic;
+        font-size: 16px;
+        color: #6b5a42;
+        border-top: 1px solid rgba(140, 90, 40, 0.13);
+      }
+
+      /* ---------- scene 3: ask ai ---------- */
+      .s3-bg {
+        position: absolute;
+        inset: 0;
+        background: #ffffff;
+      }
+      .s3-context {
+        position: absolute;
+        left: 86px;
+        top: 128px;
+        width: 860px;
+        opacity: 0.38;
+        z-index: 1;
+      }
+      .s3-context-title {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 900;
+        font-size: 38px;
+        color: #111;
+        margin-bottom: 22px;
+      }
+      .s3-context-chips {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 30px;
+      }
+      .s3-chip {
+        font-family: "Montserrat", sans-serif;
+        font-size: 16px;
+        color: #7c5230;
+        background: rgba(110, 70, 30, 0.08);
+        border: 1px solid rgba(140, 90, 40, 0.22);
+        border-radius: 20px;
+        padding: 7px 16px;
+      }
+      .s3-context-body {
+        font-family: "Montserrat", sans-serif;
+        font-size: 20px;
+        line-height: 1.7;
+        color: #333;
+      }
+
+      .s3-panel-wrap {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: flex-start;
+        justify-content: flex-end;
+        padding: 92px 96px 0 0;
+        z-index: 2;
+      }
+      .s3-panel {
+        width: 740px;
+        height: 850px;
+        background: #ffffff;
+        border: 1px solid #ececE6;
+        border-radius: 22px;
+        box-shadow: 0 34px 90px rgba(0, 0, 0, 0.14);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        opacity: 0;
+        transform-origin: 50% 30%;
+      }
+      .s3-panel-header {
+        padding: 24px 28px;
+        border-bottom: 1px solid #f1efe9;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-family: "Montserrat", sans-serif;
+        font-weight: 700;
+        font-size: 27px;
+        color: #1a1a1a;
+      }
+      .s3-panel-header .spark {
+        color: var(--accent);
+      }
+      .s3-panel-body {
+        flex: 1;
+        padding: 30px 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        justify-content: flex-end;
+        overflow: hidden;
+      }
+      .s3-bubble-row {
+        display: flex;
+        justify-content: flex-end;
+      }
+      .s3-bubble {
+        max-width: 82%;
+        background: #f6f0e6;
+        color: #2a2118;
+        border-radius: 16px 16px 4px 16px;
+        padding: 16px 20px;
+        font-family: "Montserrat", sans-serif;
+        font-size: 22px;
+        line-height: 1.4;
+        opacity: 0;
+        transform-origin: 100% 100%;
+      }
+      .s3-answer-line {
+        font-family: "Montserrat", sans-serif;
+        font-size: 23px;
+        line-height: 1.5;
+        color: #262626;
+        opacity: 0;
+        transform-origin: 0% 50%;
+      }
+      .s3-cite {
+        font-family: "JetBrains Mono", monospace;
+        font-weight: 700;
+        font-size: 17px;
+        color: #8f4815;
+        background: rgba(200, 112, 32, 0.12);
+        border-radius: 6px;
+        padding: 2px 8px;
+        margin-left: 6px;
+        display: inline-block;
+        transform-origin: 50% 50%;
+      }
+      .s3-panel-footer {
+        padding: 20px 24px;
+        border-top: 1px solid #f1efe9;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      .s3-typed-wrap {
+        flex: 1;
+        font-family: "Montserrat", sans-serif;
+        font-size: 22px;
+      }
+      #s3-typed-placeholder {
+        color: #6b6862;
+      }
+      #s3-typed {
+        color: #1a1a1a;
+      }
+      .s3-icon-dot {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #f4f2ec;
+      }
+
+      .label-wrap.s3-label-pos {
+        left: 120px;
+        bottom: 116px;
+      }
+      .label-wrap.s3-label-pos .label-title {
+        color: #1a1512;
+      }
+      .label-wrap.s3-label-pos .label-detail {
+        color: #9a5a20;
+      }
+
+      /* ---------- scene 4: palette + sticky ---------- */
+      .s4-part {
+        position: absolute;
+        inset: 0;
+      }
+      #s4a {
+        z-index: 3;
+      }
+      #s4b {
+        z-index: 2;
+        opacity: 0;
+      }
+      .s4a-bg {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(ellipse 1500px 1000px at 50% 50%, #141414, #000 75%);
+      }
+      .s4a-ghost {
+        position: absolute;
+        left: 90px;
+        top: 90px;
+        width: 640px;
+        opacity: 0.1;
+        font-family: "Montserrat", sans-serif;
+        font-size: 32px;
+        font-weight: 900;
+        color: #f6f0e6;
+      }
+      .s4a-palette-wrap {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2;
+      }
+      .s4a-palette {
+        width: 900px;
+        background: #ffffff;
+        border-radius: 20px;
+        box-shadow: 0 46px 110px rgba(0, 0, 0, 0.55);
+        overflow: hidden;
+        opacity: 0;
+        transform-origin: 50% 50%;
+      }
+      .s4a-search {
+        padding: 22px 26px;
+        border-bottom: 1px solid #f0f0f0;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-family: "Montserrat", sans-serif;
+        font-size: 24px;
+        color: #a8a49b;
+      }
+      .s4a-search-esc {
+        margin-left: auto;
+        font-family: "JetBrains Mono", monospace;
+        font-size: 14px;
+        color: #999;
+        background: #f5f5f3;
+        border-radius: 6px;
+        padding: 4px 10px;
+      }
+      .s4a-section {
+        padding: 16px 26px 6px;
+        font-family: "Montserrat", sans-serif;
+        font-weight: 700;
+        font-size: 13px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #b0aca2;
+      }
+      .s4a-row {
+        margin: 0 12px;
+        padding: 15px 14px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-family: "Montserrat", sans-serif;
+        font-size: 23px;
+        color: #2c2c2c;
+        opacity: 0;
+        transform-origin: 0% 50%;
+      }
+      .s4a-row.active {
+        background: #fdf0e2;
+        color: #8f4815;
+        font-weight: 700;
+      }
+      .s4a-row-icon {
+        color: var(--accent);
+        width: 26px;
+        text-align: center;
+      }
+      .s4a-pad {
+        height: 18px;
+      }
+
+      .s4b-card-wrap {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        padding-right: 220px;
+        z-index: 2;
+      }
+      .s4b-card {
+        width: 480px;
+        background: rgba(255, 255, 255, 0.94);
+        border-radius: 18px;
+        box-shadow: 0 36px 90px rgba(0, 0, 0, 0.55);
+        padding: 24px 26px;
+        opacity: 0;
+        transform-origin: 50% 50%;
+      }
+      .s4b-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 6px;
+      }
+      .s4b-dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #6fa8dc;
+        flex-shrink: 0;
+      }
+      .s4b-title {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 700;
+        font-size: 23px;
+        color: #1a1a1a;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .s4b-meta {
+        font-family: "Montserrat", sans-serif;
+        font-size: 15px;
+        color: #555555;
+        margin-bottom: 14px;
+      }
+      .s4b-divider {
+        border-top: 1px solid #eee;
+        margin-bottom: 14px;
+      }
+      .s4b-body {
+        font-family: "Montserrat", sans-serif;
+        font-size: 17px;
+        line-height: 1.55;
+        color: #3a3a3a;
+      }
+      .s4b-footer {
+        display: flex;
+        align-items: center;
+        margin-top: 16px;
+        padding-top: 14px;
+        border-top: 1px solid #eee;
+      }
+      .s4b-footer-icon {
+        width: 20px;
+        height: 20px;
+        border-radius: 5px;
+        background: #eee;
+      }
+      .s4b-footer-icon + .s4b-footer-icon {
+        margin-left: auto;
+      }
+
+      .label-wrap.s4b-label-pos {
+        left: 120px;
+        top: 110px;
+        opacity: 0;
+      }
+
+      /* ---------- scene 5 ---------- */
+      #s5-privacy {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 26px;
+        z-index: 3;
+        padding: 0 180px;
+        text-align: center;
+      }
+      .s5-line {
+        font-family: "Montserrat", sans-serif;
+        font-weight: 700;
+        font-size: 54px;
+        letter-spacing: -0.005em;
+        color: var(--text-light);
+        opacity: 0;
+        transform-origin: 50% 50%;
+      }
+      #s5-outro {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 38px;
+        z-index: 2;
+        opacity: 0;
+      }
+      #s5-outro .wordmark {
+        font-size: 118px;
+      }
+      #s5-outro .logo-mark {
+        width: 100px;
+        height: 100px;
+      }
+      #s5-cta {
+        font-family: "JetBrains Mono", monospace;
+        font-weight: 700;
+        font-size: 28px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--accent-light);
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="blott-brag"
+      data-start="0"
+      data-width="1920"
+      data-height="1080"
+      data-fps="30"
+      data-duration="20"
+    >
+      <!-- ============ SCENE 1 — Hook ============ -->
+      <section id="scene1" class="scene">
+        <div class="dark-stage-bg"></div>
+        <div class="ring-decor ring-2" data-layout-allow-overflow="true"></div>
+        <div class="ring-decor" data-layout-allow-overflow="true"></div>
+        <div class="bloom-glow" id="s1-glow"></div>
+        <div id="s1-stage">
+          <div class="lockup" id="s1-lockup">
+            <img class="logo-mark" id="s1-logo" src="assets/images/blott.png" alt="" />
+            <div class="wordmark" id="s1-wordmark">Blott</div>
+          </div>
+          <div id="s1-tagline">Notes that think with you.</div>
+        </div>
+      </section>
+
+      <!-- ============ SCENE 2 — Quick Capture ============ -->
+      <section id="scene2" class="scene">
+        <div class="gradient-wallpaper"></div>
+        <div class="s2-card-wrap">
+          <div class="s2-card" id="s2-card">
+            <div class="s2-card-header">
+              <div class="s2-card-header-title">&#10022; Quick Capture</div>
+              <div class="s2-card-close"></div>
+            </div>
+            <div class="s2-card-body">
+              <div class="s2-typed-row">
+                <span id="s2-typed-placeholder">Capture a quick note&hellip;</span
+                ><span id="s2-typed"></span><span id="s2-cursor" class="cursor-blink">|</span>
+              </div>
+            </div>
+            <div class="s2-card-footer">Enter to save &middot; Esc to dismiss</div>
+          </div>
+        </div>
+        <div class="label-wrap bottom-left">
+          <div class="label-group">
+            <div class="label-title" id="s2-label-title">Quick Capture</div>
+            <div class="label-detail" id="s2-label-detail">Alt+Space &mdash; even when Blott is closed</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SCENE 3 — Ask your notes ============ -->
+      <section id="scene3" class="scene">
+        <div class="s3-bg"></div>
+        <div class="s3-context" id="s3-context">
+          <div class="s3-context-title">The Advancement of Artificial Intelligence (AI)</div>
+          <div class="s3-context-chips">
+            <div class="s3-chip"># machine-learning</div>
+            <div class="s3-chip"># ai-advancements</div>
+            <div class="s3-chip"># generative-ai</div>
+          </div>
+          <div class="s3-context-body">
+            Artificial Intelligence (AI) has become one of the most transformative technologies in
+            human history. From simple rule-based programs to systems capable of learning,
+            reasoning, and generating human-like responses&hellip;
+          </div>
+        </div>
+        <div class="s3-panel-wrap">
+          <div class="s3-panel" id="s3-panel">
+            <div class="s3-panel-header"><span class="spark">&#10022;</span> Ask your notes</div>
+            <div class="s3-panel-body">
+              <div class="s3-bubble-row">
+                <div class="s3-bubble" id="s3-bubble">When&rsquo;s the launch date?</div>
+              </div>
+              <div class="s3-answer-line" id="s3-answer1">You decided to launch after the Q3 review.</div>
+              <div class="s3-answer-line" id="s3-answer2">
+                Set for October 14th.<span class="s3-cite" id="s3-cite">[1]</span>
+              </div>
+            </div>
+            <div class="s3-panel-footer">
+              <div class="s3-typed-wrap">
+                <span id="s3-typed-placeholder">Do anything with AI&hellip;</span
+                ><span id="s3-typed"></span><span id="s3-cursor" class="cursor-blink">|</span>
+              </div>
+              <div class="s3-icon-dot"></div>
+              <div class="s3-icon-dot"></div>
+            </div>
+          </div>
+        </div>
+        <div class="label-wrap s3-label-pos">
+          <div class="label-group">
+            <div class="label-title" id="s3-label-title">Ask AI</div>
+            <div class="label-detail" id="s3-label-detail">Answers your notes, cited like [1]</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SCENE 4 — Command Palette + Floating Notes ============ -->
+      <section id="scene4" class="scene">
+        <div class="s4-part" id="s4a">
+          <div class="s4a-bg"></div>
+          <div class="s4a-ghost">The Advancement of Artificial Intelligence (AI)</div>
+          <div class="s4a-palette-wrap">
+            <div class="s4a-palette" id="s4a-palette">
+              <div class="s4a-search">&#128269; Search notes, commands&hellip; <span class="s4a-search-esc">Esc</span></div>
+              <div class="s4a-section">Actions</div>
+              <div class="s4a-row active" id="s4a-row1"><span class="s4a-row-icon">&#65291;</span> New Note</div>
+              <div class="s4a-row" id="s4a-row2"><span class="s4a-row-icon">&#10022;</span> Ask your notes</div>
+              <div class="s4a-row" id="s4a-row3"><span class="s4a-row-icon">&#9881;</span> Open Settings</div>
+              <div class="s4a-pad"></div>
+            </div>
+          </div>
+        </div>
+        <div class="s4-part" id="s4b">
+          <div class="gradient-wallpaper alt"></div>
+          <div class="s4b-card-wrap">
+            <div class="s4b-card" id="s4b-card">
+              <div class="s4b-head">
+                <div class="s4b-dot"></div>
+                <div class="s4b-title">The Advancement of Artifici&hellip;</div>
+              </div>
+              <div class="s4b-meta">Last update: just now</div>
+              <div class="s4b-divider"></div>
+              <div class="s4b-body">
+                Artificial Intelligence (AI) has become one of the most transformative technologies
+                in human history. From simple rule-based programs to highly sophisticated
+                systems&hellip;
+              </div>
+              <div class="s4b-footer">
+                <div class="s4b-footer-icon"></div>
+                <div class="s4b-footer-icon"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="label-wrap top-left">
+          <div class="label-group" id="s4a-label">
+            <div class="label-title" id="s4a-label-title">Command Palette</div>
+            <div class="label-detail" id="s4a-label-detail">Ctrl+K &mdash; jump anywhere instantly</div>
+          </div>
+        </div>
+        <div class="label-wrap top-left s4b-label-pos" id="s4b-label">
+          <div class="label-group">
+            <div class="label-title" id="s4b-label-title">Floating Notes</div>
+            <div class="label-detail" id="s4b-label-detail">Pinned on top of everything you do</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SCENE 5 — Privacy punch + outro ============ -->
+      <section id="scene5" class="scene">
+        <div class="dark-stage-bg"></div>
+        <div class="ring-decor ring-2" data-layout-allow-overflow="true"></div>
+        <div class="ring-decor" data-layout-allow-overflow="true"></div>
+        <div class="bloom-glow" id="s5-glow"></div>
+        <div id="s5-privacy">
+          <div class="s5-line" id="s5-line1">100% local. AES-256 encrypted.</div>
+          <div class="s5-line" id="s5-line2">Nothing leaves your machine.</div>
+        </div>
+        <div id="s5-outro">
+          <div class="lockup">
+            <img class="logo-mark" id="s5-logo" src="assets/images/blott-outro.png" alt="" />
+            <div class="wordmark" id="s5-wordmark">Blott</div>
+          </div>
+          <div id="s5-cta">Free for Windows, macOS, Linux.</div>
+        </div>
+      </section>
+
+      <!-- ============ AUDIO ============ -->
+      <audio
+        id="bgm"
+        src="assets/music/happy-beats-business-moves-vol-10-by-ende-dot-app.mp3"
+        data-start="0"
+        data-duration="20"
+        data-track-index="20"
+        data-volume="0.55"
+      ></audio>
+
+      <audio id="sfx-key-1" src="assets/sfx/keyboard/keypress-001.wav" data-start="3.6" data-duration="0.25" data-track-index="21" data-volume="0.5"></audio>
+      <audio id="sfx-key-2" src="assets/sfx/keyboard/keypress-003.wav" data-start="3.98" data-duration="0.25" data-track-index="21" data-volume="0.5"></audio>
+      <audio id="sfx-key-3" src="assets/sfx/keyboard/keypress-005.wav" data-start="4.4" data-duration="0.25" data-track-index="21" data-volume="0.5"></audio>
+      <audio id="sfx-key-4" src="assets/sfx/keyboard/keypress-007.wav" data-start="4.85" data-duration="0.25" data-track-index="21" data-volume="0.5"></audio>
+      <audio id="sfx-key-5" src="assets/sfx/keyboard/keypress-009.wav" data-start="5.3" data-duration="0.25" data-track-index="21" data-volume="0.5"></audio>
+      <audio id="sfx-confirm-1" src="assets/sfx/interface/click_003.ogg" data-start="6.15" data-duration="0.05" data-track-index="22" data-volume="0.8"></audio>
+
+      <audio id="sfx-key-6" src="assets/sfx/keyboard/keypress-011.wav" data-start="7.75" data-duration="0.25" data-track-index="21" data-volume="0.5"></audio>
+      <audio id="sfx-key-7" src="assets/sfx/keyboard/keypress-013.wav" data-start="8.15" data-duration="0.25" data-track-index="21" data-volume="0.5"></audio>
+      <audio id="sfx-key-8" src="assets/sfx/keyboard/keypress-001.wav" data-start="8.55" data-duration="0.25" data-track-index="21" data-volume="0.5"></audio>
+      <audio id="sfx-send-1" src="assets/sfx/interface/click_003.ogg" data-start="9.15" data-duration="0.05" data-track-index="22" data-volume="0.75"></audio>
+      <audio id="sfx-answer-chime" src="assets/sfx/interface/bong_001.ogg" data-start="10.5" data-duration="0.13" data-track-index="22" data-volume="0.7"></audio>
+
+      <audio id="sfx-palette-open" src="assets/sfx/interface/switch_002.ogg" data-start="11.95" data-duration="0.65" data-track-index="22" data-volume="0.7"></audio>
+      <audio id="sfx-row-1" src="assets/sfx/ui/click2.ogg" data-start="12.45" data-duration="0.1" data-track-index="23" data-volume="0.55"></audio>
+      <audio id="sfx-row-2" src="assets/sfx/ui/click2.ogg" data-start="12.58" data-duration="0.1" data-track-index="23" data-volume="0.55"></audio>
+      <audio id="sfx-row-3" src="assets/sfx/ui/click2.ogg" data-start="12.71" data-duration="0.1" data-track-index="23" data-volume="0.55"></audio>
+      <audio id="sfx-sticky-land" src="assets/sfx/interface/drop_002.ogg" data-start="14.05" data-duration="0.2" data-track-index="22" data-volume="0.65"></audio>
+
+      <audio id="sfx-outro-land" src="assets/sfx/interface/bong_001.ogg" data-start="17.98" data-duration="0.13" data-track-index="22" data-volume="0.85"></audio>
+    </div>
+
+    <script>
+      (function () {
+        gsap.registerPlugin(TextPlugin);
+
+        // ---- subtle audio-reactive data (scene1 hook + scene5 outro glow only) ----
+        var AUDIO_DATA = null;
+        try {
+          var xhr = new XMLHttpRequest();
+          xhr.open("GET", "assets/audio-data/bgm-data.json", false);
+          xhr.send();
+          AUDIO_DATA = JSON.parse(xhr.responseText);
+        } catch (e) {
+          AUDIO_DATA = null;
+        }
+
+        function frameAt(t) {
+          if (!AUDIO_DATA) return null;
+          var fps = AUDIO_DATA.fps || 30;
+          var idx = Math.round(t * fps);
+          if (idx < 0) idx = 0;
+          if (idx >= AUDIO_DATA.frames.length) idx = AUDIO_DATA.frames.length - 1;
+          return AUDIO_DATA.frames[idx];
+        }
+
+        // subtle, bounded glow reactivity: nudges opacity/scale a hair around
+        // the ambient-bloom baseline using smoothed RMS. Never the sole motion.
+        function wireGlowReactive(glowSelector, tl, fromT, toT, baseOpacity) {
+          if (!AUDIO_DATA) return;
+          var el = document.querySelector(glowSelector);
+          var fps = AUDIO_DATA.fps || 30;
+          var prevRms = null;
+          var smoothing = 0.35;
+          for (var t = fromT; t <= toT; t += 1 / fps) {
+            (function (time) {
+              tl.call(
+                function () {
+                  var f = frameAt(time);
+                  if (!f) return;
+                  var raw = f.rms;
+                  prevRms = prevRms === null ? raw : prevRms * smoothing + raw * (1 - smoothing);
+                  var amp = Math.min(prevRms, 1) * 0.06;
+                  el.style.opacity = String(Math.min(0.45, baseOpacity + amp));
+                  el.style.transform = "scale(" + (1 + amp * 0.4) + ")";
+                },
+                [],
+                time,
+              );
+            })(t);
+          }
+        }
+
+        var tl = gsap.timeline({ paused: true });
+
+        // ================= SCENE TRANSITIONS (clean crossfade) =================
+        var TRANS = 0.42;
+        function crossfade(outId, inId, t) {
+          tl.to("#" + outId, { opacity: 0, duration: TRANS, ease: "power2.inOut" }, t);
+          tl.fromTo("#" + inId, { opacity: 0 }, { opacity: 1, duration: TRANS, ease: "power2.inOut" }, t);
+        }
+
+        var T1 = 2.5; // scene1 -> scene2
+        var T2 = 6.5; // scene2 -> scene3
+        var T3 = 11.5; // scene3 -> scene4
+        var T4 = 15.82; // scene4 -> scene5 (beat-locked: 15.82s strong cue)
+
+        crossfade("scene1", "scene2", T1);
+        crossfade("scene2", "scene3", T2);
+        crossfade("scene3", "scene4", T3);
+        crossfade("scene4", "scene5", T4); // beat-locked: 15.82s
+
+        // ================= SCENE 1 — Hook =================
+        tl.fromTo("#s1-glow", { opacity: 0, scale: 0.85 }, { opacity: 0.3, scale: 1, duration: 0.7, ease: "power2.out" }, 0.15);
+        tl.fromTo(
+          "#s1-lockup",
+          { scale: 0.82, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.6, ease: "power3.out" },
+          0.15,
+        );
+        tl.fromTo("#s1-tagline", { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power2.out" }, 0.75);
+        wireGlowReactive("#s1-glow", tl, 0.9, T1 - 0.05, 0.3);
+
+        // ================= SCENE 2 — Quick Capture =================
+        var S2_CARD_AT = T1 + TRANS;
+        tl.fromTo("#s2-card", { scale: 0.9, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: "power3.out" }, S2_CARD_AT);
+        tl.fromTo("#s2-label-title", { x: -14, opacity: 0 }, { x: 0, opacity: 1, duration: 0.42, ease: "power3.out" }, S2_CARD_AT + 0.1);
+        tl.fromTo(
+          "#s2-label-detail",
+          { x: -14, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.4, ease: "power3.out" },
+          S2_CARD_AT + 0.2,
+        );
+
+        var S2_TYPE_START = 3.5;
+        var S2_TEXT = "Pitch deck feedback — fix slide 4";
+        tl.set("#s2-typed-placeholder", { display: "none" }, S2_TYPE_START);
+        tl.call(() => document.getElementById("s2-cursor").classList.replace("cursor-blink", "cursor-solid"), [], S2_TYPE_START);
+        var s2Dur = S2_TEXT.length / 14;
+        tl.to("#s2-typed", { text: { value: S2_TEXT }, duration: s2Dur, ease: "none" }, S2_TYPE_START);
+        tl.call(
+          () => document.getElementById("s2-cursor").classList.replace("cursor-solid", "cursor-blink"),
+          [],
+          S2_TYPE_START + s2Dur,
+        );
+        var S2_CONFIRM_AT = S2_TYPE_START + s2Dur + 0.22;
+        tl.to("#s2-card", { scale: 1.018, duration: 0.12, ease: "power1.out" }, S2_CONFIRM_AT);
+        tl.to("#s2-card", { scale: 1, duration: 0.16, ease: "power1.inOut" }, S2_CONFIRM_AT + 0.12);
+
+        // ================= SCENE 3 — Ask your notes =================
+        var S3_PANEL_AT = T2 + TRANS;
+        tl.fromTo("#s3-panel", { scale: 0.92, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: "power3.out" }, S3_PANEL_AT);
+        tl.fromTo("#s3-context", { opacity: 0 }, { opacity: 0.38, duration: 0.5, ease: "power2.out" }, S3_PANEL_AT);
+        tl.fromTo(
+          "#s3-label-title",
+          { x: -14, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.42, ease: "power3.out" },
+          S3_PANEL_AT + 0.1,
+        );
+        tl.fromTo(
+          "#s3-label-detail",
+          { x: -14, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.4, ease: "power3.out" },
+          S3_PANEL_AT + 0.2,
+        );
+
+        var S3_TYPE_START = 7.6;
+        var S3_QUESTION = "When’s the launch date?";
+        tl.set("#s3-typed-placeholder", { display: "none" }, S3_TYPE_START);
+        tl.call(() => document.getElementById("s3-cursor").classList.replace("cursor-blink", "cursor-solid"), [], S3_TYPE_START);
+        var s3Dur = S3_QUESTION.length / 16;
+        tl.to("#s3-typed", { text: { value: S3_QUESTION }, duration: s3Dur, ease: "none" }, S3_TYPE_START);
+
+        var S3_SEND_AT = S3_TYPE_START + s3Dur + 0.12;
+        tl.call(() => document.getElementById("s3-cursor").classList.add("cursor-hide"), [], S3_SEND_AT);
+        tl.set("#s3-typed", { text: "" }, S3_SEND_AT);
+        tl.set("#s3-typed-placeholder", { display: "inline" }, S3_SEND_AT);
+        tl.call(() => document.getElementById("s3-cursor").classList.remove("cursor-hide", "cursor-solid"), [], S3_SEND_AT);
+        tl.call(() => document.getElementById("s3-cursor").classList.add("cursor-blink"), [], S3_SEND_AT);
+
+        tl.fromTo(
+          "#s3-bubble",
+          { scale: 0.85, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.35, ease: "power3.out" },
+          S3_SEND_AT + 0.05,
+        );
+
+        var S3_A1_AT = S3_SEND_AT + 0.55;
+        tl.fromTo("#s3-answer1", { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: "power2.out" }, S3_A1_AT);
+        var S3_A2_AT = S3_A1_AT + 0.5;
+        tl.fromTo("#s3-answer2", { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: "power2.out" }, S3_A2_AT);
+        tl.fromTo("#s3-cite", { scale: 0.6, opacity: 0 }, { scale: 1.12, opacity: 1, duration: 0.18, ease: "power2.out" }, S3_A2_AT + 0.22);
+        tl.to("#s3-cite", { scale: 1, duration: 0.14, ease: "power1.inOut" }, S3_A2_AT + 0.4);
+
+        // ================= SCENE 4a — Command Palette =================
+        var S4A_AT = T3 + TRANS;
+        tl.fromTo(
+          "#s4a-palette",
+          { scale: 0.92, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.45, ease: "power3.out" },
+          S4A_AT,
+        );
+        tl.fromTo(
+          "#s4a-label-title",
+          { x: -14, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.4, ease: "power3.out" },
+          S4A_AT + 0.05,
+        );
+        tl.fromTo(
+          "#s4a-label-detail",
+          { x: -14, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.4, ease: "power3.out" },
+          S4A_AT + 0.15,
+        );
+
+        var rowStart = S4A_AT + 0.5;
+        ["#s4a-row1", "#s4a-row2", "#s4a-row3"].forEach(function (sel, i) {
+          tl.fromTo(sel, { x: -16, opacity: 0 }, { x: 0, opacity: 1, duration: 0.28, ease: "power2.out" }, rowStart + i * 0.13);
+        });
+
+        // ---- crossfade to sticky note (beat B of scene 4) ----
+        var S4B_AT = rowStart + 3 * 0.13 + 0.5;
+        tl.to("#s4a", { opacity: 0, duration: 0.4, ease: "power2.inOut" }, S4B_AT);
+        tl.fromTo("#s4b", { opacity: 0 }, { opacity: 1, duration: 0.4, ease: "power2.inOut" }, S4B_AT);
+        tl.to("#s4a-label", { opacity: 0, duration: 0.3, ease: "power2.inOut" }, S4B_AT);
+        tl.fromTo("#s4b-label", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "power2.inOut" }, S4B_AT + 0.1);
+        tl.fromTo(
+          "#s4b-label-title",
+          { x: -14, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.35, ease: "power3.out" },
+          S4B_AT + 0.1,
+        );
+        tl.fromTo(
+          "#s4b-label-detail",
+          { x: -14, opacity: 0 },
+          { x: 0, opacity: 1, duration: 0.35, ease: "power3.out" },
+          S4B_AT + 0.2,
+        );
+        tl.fromTo(
+          "#s4b-card",
+          { scale: 0.88, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.5, ease: "power3.out" },
+          S4B_AT + 0.1,
+        );
+
+        // ================= SCENE 5 — Privacy punch + outro =================
+        var S5_AT = T4 + TRANS;
+        tl.fromTo("#s5-glow", { opacity: 0, scale: 0.85 }, { opacity: 0.26, scale: 1, duration: 0.6, ease: "power2.out" }, S5_AT);
+        tl.fromTo("#s5-line1", { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, S5_AT);
+        var S5_LINE2_AT = S5_AT + 0.55;
+        tl.fromTo("#s5-line2", { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, S5_LINE2_AT);
+
+        var S5_OUTRO_AT = S5_LINE2_AT + 0.85; // ~18.0s — beat-locked: 18.01s
+        tl.to("#s5-privacy", { opacity: 0, scale: 0.96, duration: 0.35, ease: "power2.inOut" }, S5_OUTRO_AT);
+        tl.fromTo(
+          "#s5-outro",
+          { opacity: 0, scale: 0.94 },
+          { opacity: 1, scale: 1, duration: 0.4, ease: "power3.out" },
+          S5_OUTRO_AT,
+        ); // beat-locked: 18.01s
+
+        // outro glow reactive tail
+        wireGlowReactive("#s5-glow", tl, S5_AT + 0.1, 20 - 1 / 30, 0.26);
+
+        // ---- music dynamics: lift into the outro slam, then fade out ----
+        tl.fromTo("#bgm", { volume: 0.55 }, { volume: 0.74, duration: 0.5, ease: "power1.out" }, 15.6);
+        tl.to("#bgm", { volume: 0, duration: 0.6, ease: "power1.in" }, 19.4);
+
+        // sentinel — hold the composition to the full render duration
+        tl.set({}, {}, 20);
+
+        window.__timelines["blott-brag"] = tl;
+      })();
+    </script>
+  </body>
+</html>
