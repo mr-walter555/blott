@@ -72,8 +72,10 @@ const store = new Store({
       theme: 'system',
       fontSize: 'medium',
       autoSaveInterval: 2000,
-      fontFamily: 'google-sans',
+      fontFamily: 'sans',
       startMinimized: false,
+      autoArchive: false,
+      autoArchiveDays: 15,
     },
   },
 })
@@ -166,6 +168,20 @@ function decryptNote(note) {
   }
 }
 
+// Windows native caption buttons (titleBarOverlay) — coloured to match the
+// React TitleBar: bench/pencil in light, near-black/warm grey in dark.
+// Height matches TitleBar's 36px bar.
+function titleBarOverlayColors() {
+  return nativeTheme.shouldUseDarkColors
+    ? { color: '#141311', symbolColor: '#a8a399', height: 36 }
+    : { color: '#f6f5f2', symbolColor: '#6b6760', height: 36 }
+}
+
+function syncTitleBarOverlay() {
+  if (process.platform !== 'win32' || !mainWindow || mainWindow.isDestroyed()) return
+  try { mainWindow.setTitleBarOverlay(titleBarOverlayColors()) } catch {}
+}
+
 function createMainWindow() {
   // Auto-launch passes --hidden; whether that means "start in the tray" is
   // controlled by the startMinimized setting, checked here at launch time.
@@ -178,6 +194,11 @@ function createMainWindow() {
   store.set('_sessionStarted', true)
 
   const { width, height, x, y, isMaximized } = loadWindowState(store, screen, { wasCrash })
+
+  // Apply the saved theme before the window exists, so its first frame (and
+  // the native window controls) already match the app instead of flashing.
+  const savedTheme = store.get('settings', {}).theme
+  if (['light', 'dark', 'system'].includes(savedTheme)) nativeTheme.themeSource = savedTheme
 
   mainWindow = new BrowserWindow({
     width,
@@ -192,10 +213,14 @@ function createMainWindow() {
       sandbox: true,
     },
     // macOS: hiddenInset keeps native traffic lights over the content.
-    // Windows: fully frameless — the React TitleBar component provides the chrome.
+    // Windows: hidden title bar with the NATIVE caption buttons overlaid
+    // (titleBarOverlay) — keeps Windows 11 snap layouts on the maximise button.
+    // The React TitleBar draws the rest of the bar.
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'hidden',
-    frame: false,
-    backgroundColor: '#030712',
+    ...(process.platform === 'win32'
+      ? { titleBarOverlay: titleBarOverlayColors() }
+      : { frame: false }),
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#141311' : '#ffffff',
     icon: appIcon,
     show: false,
   })
@@ -270,6 +295,7 @@ function createMainWindow() {
   })
 
   nativeTheme.on('updated', () => {
+    syncTitleBarOverlay()
     const theme = nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
     if (mainWindow) mainWindow.webContents.send('theme:changed', theme)
     floatingWindows.forEach(win => {
@@ -584,6 +610,19 @@ ipcMain.handle('notes:update', (event, id, updates) => {
   return updated
 })
 
+// Metadata-only update (lastOpenedAt, auto-archive) — deliberately leaves
+// updatedAt alone so the note's "Edited" date and list position don't change.
+ipcMain.handle('notes:updateMeta', (event, id, updates) => {
+  const notes = store.get('notes', {})
+  if (!notes[id]) return null
+  const updated = { ...decryptNote(notes[id]), ...updates }
+  store.set(`notes.${id}`, encryptNote(updated))
+  if (mainWindow && !mainWindow.isDestroyed() && event.sender !== mainWindow.webContents) {
+    mainWindow.webContents.send('note:updated', updated)
+  }
+  return updated
+})
+
 ipcMain.handle('notes:delete', (_, id) => {
   store.delete(`notes.${id}`)
   store.delete(`stickyWindowBounds.${id}`)
@@ -784,6 +823,7 @@ ipcMain.handle('theme:get', () => {
 
 ipcMain.handle('theme:setNative', (_, setting) => {
   nativeTheme.themeSource = setting
+  syncTitleBarOverlay()
   return nativeTheme.shouldUseDarkColors ? 'dark' : 'light'
 })
 

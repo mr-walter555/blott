@@ -1,13 +1,13 @@
 ﻿import { useState, useRef, useEffect } from 'react'
 import { Plus, DotsThree, PencilSimple, Trash, X } from '@phosphor-icons/react'
 import toast from 'react-hot-toast'
+import CountBadge from '../common/CountBadge'
 import DropdownMenu from '../common/DropdownMenu'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useShallow } from 'zustand/react/shallow'
 import { useWorkspaceStore } from '../../store/workspaceStore'
 import { useUIStore } from '../../store/uiStore'
 import { useNotesStore } from '../../store/notesStore'
-import WorkspaceNotesModal from './WorkspaceNotesModal'
 
 const DEFAULT_COLOR = '#b45309'
 
@@ -19,7 +19,7 @@ const PALETTE = [
 
 function WorkspaceAvatar({ name, color, size = 'sm' }) {
   const letter = (name || '?')[0].toUpperCase()
-  const sz = size === 'sm' ? 'w-5 h-5 text-[11px]' : 'w-8 h-8 text-sm'
+  const sz = size === 'sm' ? 'w-5 h-5 text-[12px]' : 'w-8 h-8 text-sm'
   return (
     <div
       className={`${sz} rounded-md flex items-center justify-center font-semibold flex-shrink-0`}
@@ -36,7 +36,9 @@ export default function WorkspaceSection() {
   const updateWorkspace = useWorkspaceStore(s => s.updateWorkspace)
   const deleteWorkspace = useWorkspaceStore(s => s.deleteWorkspace)
   const activeWorkspaceId = useUIStore(s => s.activeWorkspaceId)
-  const setActiveWorkspace = useUIStore(s => s.setActiveWorkspace)
+  const showWorkspace = useUIStore(s => s.showWorkspace)
+  const settingsOpen  = useUIStore(s => s.settingsOpen)
+  const openNotesList = useUIStore(s => s.openNotesList)
 
   // Count active notes per workspace — returns a stable object that only
   // changes when workspace membership changes, not on every content edit.
@@ -51,7 +53,6 @@ export default function WorkspaceSection() {
   }))
 
   const [menuId, setMenuId]                   = useState(null)
-  const [wsModal, setWsModal]                 = useState(null)
   const [confirmWorkspace, setConfirmWorkspace] = useState(null)
   const menuTriggerRef = useRef(null)
   const [modal, setModal] = useState(null)
@@ -64,7 +65,7 @@ export default function WorkspaceSection() {
     if (!name.trim()) return
     if (modal.mode === 'create') {
       const ws = await createWorkspace({ name: name.trim(), color, description: description.trim() })
-      setActiveWorkspace(ws.id)
+      showWorkspace(ws.id)
       toast.success(`Workspace "${name.trim()}" created`)
     } else {
       updateWorkspace(modal.ws.id, { name: name.trim(), color, description: description.trim() })
@@ -81,51 +82,64 @@ export default function WorkspaceSection() {
   }
 
   return (
-    <div className="space-y-0.5 px-0 py-1">
-      {workspaces.map(ws => (
+    <div className="flex flex-col gap-px">
+      {workspaces.map(ws => {
+        const isActive = !settingsOpen && activeWorkspaceId === ws.id
+        return (
         <div key={ws.id} className="group relative">
           <div
-            onClick={e => setWsModal({ workspace: ws, anchorY: e.currentTarget.getBoundingClientRect().top })}
-            className="sidebar-item w-full cursor-pointer"
+            onClick={() => (isActive ? openNotesList('all') : showWorkspace(ws.id))}
+            className={`w-full h-8 flex items-center gap-2.5 px-2 rounded-md cursor-pointer transition-colors ${
+              isActive ? 'bg-gray-100 dark:bg-white/[0.06]' : 'hover:bg-gray-100 dark:hover:bg-white/[0.06]'
+            }`}
           >
-            <WorkspaceAvatar name={ws.name} color={ws.color} />
-            <span className="flex-1 text-left truncate">{ws.name}</span>
-            <span className="text-xs text-muted dark:text-gray-600">
-              {noteCountByWorkspace[ws.id] || ''}
+            <span className="w-4 h-4 flex items-center justify-center flex-shrink-0">
+              <span className="w-2 h-2 rounded-[2px]" style={{ background: ws.color || '#9a968f' }} />
             </span>
-            <button
-              onClick={(e) => {
-                e.stopPropagation()
-                menuTriggerRef.current = e.currentTarget
-                setMenuId(menuId === ws.id ? null : ws.id)
-              }}
-              className="opacity-20 group-hover:opacity-100 p-0.5 rounded hover:bg-gray-200 dark:hover:bg-white/[0.1] transition-all"
-            >
-              <DotsThree className="w-4 h-4 text-black dark:text-white" />
-            </button>
+            <span className={`flex-1 min-w-0 text-left truncate text-[14px] ${
+              isActive ? 'font-medium text-ink dark:text-gray-100' : 'text-pencil dark:text-gray-400'
+            }`}>{ws.name}</span>
+            {/* Count and menu share one lane so counts stay aligned with the rows above */}
+            <span className="relative w-8 h-5 flex items-center justify-end flex-shrink-0">
+              <span className="flex group-hover:opacity-0 transition-opacity">
+                <CountBadge count={noteCountByWorkspace[ws.id]} tone={isActive ? 'active' : 'neutral'} />
+              </span>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  menuTriggerRef.current = e.currentTarget
+                  setMenuId(menuId === ws.id ? null : ws.id)
+                }}
+                aria-label={`${ws.name} options`}
+                className="absolute right-0 opacity-0 group-hover:opacity-100 focus:opacity-100 p-0.5 rounded hover:bg-gray-200 dark:hover:bg-gray-800 transition-opacity"
+              >
+                <DotsThree className="w-4 h-4 text-pencil dark:text-gray-400" weight="bold" />
+              </button>
+            </span>
           </div>
 
           <DropdownMenu anchor={menuTriggerRef} open={menuId === ws.id} onClose={() => setMenuId(null)} align="right">
-            <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl py-1 w-36">
-              <button onClick={() => openRename(ws)} className="w-full flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-gray-50 dark:hover:bg-white/[0.06] text-gray-700 dark:text-muted">
-                <PencilSimple className="w-4 h-4" /> Rename
+            <div className="w-40 p-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-[0_10px_30px_rgba(28,26,23,0.12),0_1px_3px_rgba(28,26,23,0.08)]">
+              <button onClick={() => openRename(ws)} className="w-full h-8 flex items-center gap-2.5 px-2.5 rounded-md text-[14px] text-ink dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
+                <PencilSimple className="w-4 h-4 text-pencil dark:text-gray-400" /> Rename
               </button>
               <button
                 onClick={() => { setConfirmWorkspace(ws); setMenuId(null) }}
-                className="w-full flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-red-50 dark:hover:bg-red-950/40 text-red-500 dark:text-red-400"
+                className="w-full h-8 flex items-center gap-2.5 px-2.5 rounded-md text-[14px] text-madder dark:text-madder-dark hover:bg-madder-wash dark:hover:bg-madder-dark-wash transition-colors"
               >
                 <Trash className="w-4 h-4" /> Delete
               </button>
             </div>
           </DropdownMenu>
         </div>
-      ))}
+        )
+      })}
 
       <button
         onClick={openCreate}
-        className="w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm text-muted dark:text-gray-600 hover:bg-gray-100 dark:hover:bg-white/[0.06] hover:text-gray-600 dark:hover:text-muted transition-colors"
+        className="w-full h-8 flex items-center gap-2.5 px-2 rounded-md text-[14px] text-graphite dark:text-gray-500 hover:bg-gray-100 dark:hover:bg-white/[0.06] hover:text-pencil dark:hover:text-gray-300 transition-colors"
       >
-        <Plus className="w-3.5 h-3.5 flex-shrink-0" />
+        <span className="w-4 h-4 flex items-center justify-center flex-shrink-0"><Plus className="w-3.5 h-3.5" /></span>
         Add workspace
       </button>
 
@@ -150,14 +164,6 @@ export default function WorkspaceSection() {
           />
         )}
       </AnimatePresence>
-
-      {wsModal && (
-        <WorkspaceNotesModal
-          workspace={wsModal.workspace}
-          anchorY={wsModal.anchorY}
-          onClose={() => setWsModal(null)}
-        />
-      )}
     </div>
   )
 }
@@ -177,28 +183,25 @@ function WorkspaceDeleteModal({ workspace, onConfirm, onCancel }) {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 6 }}
           transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-          className="pointer-events-auto w-full max-w-sm mx-4 bg-white dark:bg-gray-900 rounded-3xl shadow-2xl overflow-hidden"
+          className="pointer-events-auto w-full max-w-sm mx-4 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-[0_30px_80px_rgba(28,26,23,0.25)] overflow-hidden"
         >
-          <div className="flex flex-col items-center px-7 pt-8 pb-6 text-center">
-            <div className="w-14 h-14 rounded-full bg-red-50 dark:bg-red-950/40 flex items-center justify-center mb-4">
-              <Trash className="w-7 h-7 text-red-500" />
-            </div>
-            <h3 className="text-[15px] font-semibold text-gray-900 dark:text-gray-100 mb-2">Delete workspace?</h3>
-            <p className="text-sm text-muted leading-relaxed">
-              <span className="font-medium text-gray-700 dark:text-gray-200">"{workspace.name}"</span> will be deleted. Notes inside will not be removed.
+          <div className="flex flex-col gap-2 px-6 pt-6 pb-5">
+            <h3 className="text-[15px] font-semibold text-ink dark:text-gray-100">Delete workspace?</h3>
+            <p className="text-[14px] text-pencil dark:text-gray-400 leading-relaxed">
+              <span className="font-medium text-ink dark:text-gray-200">"{workspace.name}"</span> will be deleted. Notes inside will not be removed.
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 px-5 pb-6">
+          <div className="flex items-center justify-end gap-2 px-6 pb-5">
             <button
               onClick={onCancel}
-              className="flex-1 px-4 py-2.5 text-sm rounded-xl border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-muted hover:bg-gray-50 dark:hover:bg-white/[0.06] font-medium transition-colors"
+              className="h-8 px-3.5 text-[14px] rounded-md border border-gray-200 dark:border-gray-700 text-ink dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] font-medium transition-colors"
             >
               Cancel
             </button>
             <button
               onClick={onConfirm}
-              className="flex-1 px-4 py-2.5 text-sm rounded-xl bg-red-500 hover:bg-red-600 active:bg-red-700 text-white font-medium transition-colors"
+              className="h-8 px-3.5 text-[14px] rounded-md bg-[#b4412f] hover:bg-[#9c3727] text-white font-medium transition-colors"
             >
               Delete
             </button>
@@ -237,7 +240,7 @@ function WorkspaceModal({ mode, initial, onSave, onClose }) {
         <motion.div
           initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97 }}
           transition={{ duration: 0.1 }}
-          className="pointer-events-auto w-full max-w-lg bg-white dark:bg-gray-900 rounded-2xl shadow-2xl ring-1 ring-black/5 dark:ring-white/10 overflow-hidden"
+          className="pointer-events-auto w-full max-w-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-[0_30px_80px_rgba(28,26,23,0.25)] overflow-hidden"
         >
           {/* Header */}
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 dark:border-gray-800">
@@ -252,7 +255,7 @@ function WorkspaceModal({ mode, initial, onSave, onClose }) {
           <div className="px-5 py-5 space-y-4">
             {/* Preview + Name */}
             <div>
-              <label className="block text-xs font-medium text-muted mb-1.5">Name</label>
+              <label className="block text-[13px] font-medium text-muted mb-1.5">Name</label>
               <div className="flex items-center gap-3 border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2.5 focus-within:ring-2 focus-within:ring-brown-400/30 dark:focus-within:ring-brown-500/20 focus-within:border-brown-300 dark:focus-within:border-brown-500 transition-all">
                 <WorkspaceAvatar name={name || '?'} color={color} size="lg" />
                 <input
@@ -268,7 +271,7 @@ function WorkspaceModal({ mode, initial, onSave, onClose }) {
 
             {/* Color picker */}
             <div>
-              <label className="block text-xs font-medium text-muted mb-2">Color</label>
+              <label className="block text-[13px] font-medium text-muted mb-2">Colour</label>
               <div className="flex items-center gap-2 flex-wrap">
                 {PALETTE.map(c => (
                   <button
@@ -279,7 +282,7 @@ function WorkspaceModal({ mode, initial, onSave, onClose }) {
                     }`}
                     style={{ background: c, ...(color === c ? { '--tw-ring-color': c } : {}) }}
                     title={c}
-                    aria-label={`Color ${c}`}
+                    aria-label={`Colour ${c}`}
                   />
                 ))}
               </div>
@@ -287,7 +290,7 @@ function WorkspaceModal({ mode, initial, onSave, onClose }) {
 
             {/* Description */}
             <div>
-              <label className="block text-xs font-medium text-muted mb-1.5">
+              <label className="block text-[13px] font-medium text-muted mb-1.5">
                 Description <span className="text-muted dark:text-gray-600 font-normal">(optional)</span>
               </label>
               <textarea
@@ -308,7 +311,7 @@ function WorkspaceModal({ mode, initial, onSave, onClose }) {
             <button
               onClick={submit}
               disabled={!name.trim()}
-              className="px-4 py-1.5 text-sm rounded-lg bg-brown-600 hover:bg-brown-700 text-white font-medium transition-colors disabled:opacity-40"
+              className="h-8 px-3.5 text-[14px] rounded-md bg-brown-600 hover:bg-brown-700 text-white font-medium transition-colors disabled:opacity-40"
             >
               {mode === 'create' ? 'Create' : 'Save'}
             </button>

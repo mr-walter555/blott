@@ -5,33 +5,65 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Google Sans', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        // Bundled variable fonts (see src/main.jsx); the static names follow as
+        // fallbacks in case a locally installed copy is preferred.
+        sans: ['"Inter Variable"', 'Inter', '"Segoe UI"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        serif: ['"Newsreader Variable"', 'Newsreader', 'Georgia', 'Cambria', 'serif'],
+        mono: ['"JetBrains Mono Variable"', '"JetBrains Mono"', '"Cascadia Code"', 'Consolas', 'ui-monospace', 'monospace'],
       },
       colors: {
-        muted: '#8e8b86',
-        // Neutral near-black scale for dark mode — replaces Tailwind's default
-        // blue-tinted 800/900 so surfaces read as true black with subtle
-        // elevation layers (body < sidebar < cards/modals < hover/inputs)
-        // rather than dark blue-gray.
+        // Secondary text ("pencil") — darker than before for AA contrast.
+        muted: '#6b6760',
+        // Warm "lamplit desk" graphite for dark mode — elevation layers
+        // (body < sidebar < cards/modals < hover/inputs) without going pure black.
         gray: {
-          800: '#1e1e1e',
-          900: '#121212',
-          925: '#0a0a0a',
-          950: '#000000',
+          // Light end: warm "bench / rule" neutrals instead of Tailwind's cool grays.
+          50:  '#f6f5f2',
+          100: '#eeece8',
+          200: '#e8e6e1',
+          300: '#d6d3cd',
+          400: '#a8a39a',
+          500: '#8a857d',
+          600: '#6b6760',
+          700: '#4a4640',
+          800: '#24221f',
+          900: '#1a1917',
+          925: '#171614',
+          950: '#141311',
         },
+        // Walnut — Blott's single brand accent (selection, caret, primary action).
         brown: {
-          50:  '#fdf7f0',
-          100: '#faebd7',
-          200: '#f4d0aa',
-          300: '#eaad73',
-          400: '#de8c3e',
-          500: '#c87020',
-          600: '#b05c18',
-          700: '#8f4815',
-          800: '#733c16',
-          900: '#5f3315',
-          950: '#351909',
+          50:  '#fbf5ef',
+          100: '#f7ebdf',
+          200: '#edd3bb',
+          300: '#dfb28c',
+          400: '#d98a4e',
+          500: '#b8642a',
+          600: '#a4521a',
+          700: '#87431a',
+          800: '#6b3818',
+          900: '#4f2b15',
+          950: '#3a2a1d',
         },
+        // Design-system names (see Paper file, page 01)
+        paper:    '#ffffff',
+        bench:    '#f6f5f2',
+        ink:      '#1c1a17',
+        pencil:   '#6b6760',
+        graphite: '#9a968f',
+        rule:     '#e8e6e1',
+        // AI accent — used only for AI surfaces, never for general UI.
+        ai: {
+          DEFAULT: '#4a55a2',
+          wash:    '#eef0fa',
+          dark:    '#9aa3e8',
+          'dark-wash': '#23253a',
+        },
+        // Status colours (design system) — each with a dark-mode tone and
+        // light/dark tints for hover and badge backgrounds.
+        madder: { DEFAULT: '#b4412f', dark: '#e07a68', wash: '#f9ece9', 'dark-wash': '#3a201b' }, // destructive
+        moss:   { DEFAULT: '#3f7a4e', dark: '#7fb48c', wash: '#ecf3ee', 'dark-wash': '#1e2a21' }, // success / restore
+        ochre:  { DEFAULT: '#b7801a', dark: '#d9a54a', wash: '#f8f0df', 'dark-wash': '#33281a' }, // caution / guide
       },
       animation: {
         'fade-in': 'fadeIn 0.2s ease-out',
@@ -51,7 +83,7 @@ export default {
       },
       boxShadow: {
         'soft': '0 2px 15px -3px rgba(0,0,0,0.07), 0 10px 20px -2px rgba(0,0,0,0.04)',
-        'glow': '0 0 20px rgba(200,112,32,0.15)',
+        'glow': '0 0 20px rgba(164,82,26,0.15)',
       },
     },
   },

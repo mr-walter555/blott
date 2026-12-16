@@ -103,43 +103,34 @@ export default function TagsBar({ note }) {
   const canSuggest = !!noteText && !suggesting
 
   return (
-    <div className="mb-4">
+    <div className="mb-6">
       {/* Tags + controls row */}
-      <div className="flex flex-wrap items-center gap-1.5 min-h-[26px]">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-h-[22px] text-[13px]">
         {tags.map(tag => (
           <span
             key={tag}
-            className="group tag-chip flex items-center gap-1 px-2.5 py-[5px] rounded-full text-xs font-medium"
+            className="group flex items-center text-brown-600 dark:text-brown-400"
           >
-            <span className="opacity-40 font-normal leading-none select-none">#</span>
-            <span className="leading-none">{tag}</span>
-            {/* Fix 3: larger hit area, full opacity on hover */}
+            <span>#{tag}</span>
             <button
               onClick={() => removeTag(tag)}
-              className="opacity-0 group-hover:opacity-100 transition-opacity ml-1 -mr-0.5 p-0.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10"
+              title={`Remove #${tag}`}
+              aria-label={`Remove tag ${tag}`}
+              className="opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity ml-0.5 p-0.5 rounded hover:bg-brown-100 dark:hover:bg-brown-950"
             >
-              <X className="w-3 h-3" />
+              <X className="w-2.5 h-2.5" />
             </button>
           </span>
         ))}
 
-        {tags.length === 0 && !adding && (
-          <button
-            onClick={() => setAdding(true)}
-            className="flex items-center gap-1.5 text-xs text-gray-300 dark:text-gray-700 hover:text-gray-400 dark:hover:text-gray-500 transition-colors px-1"
-          >
-            <Tag className="w-3 h-3" />
-            <span>Add tags</span>
-          </button>
-        )}
-
-        {tags.length > 0 && !adding && (
+        {!adding && (
           <button
             onClick={() => setAdding(true)}
             title="Add tag"
-            className="flex items-center justify-center w-5 h-5 rounded-full text-gray-300 dark:text-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-500 dark:hover:text-gray-500 transition-all"
+            className="flex items-center gap-1 text-graphite dark:text-gray-500 hover:text-pencil dark:hover:text-gray-300 transition-colors"
           >
-            <Plus className="w-3 h-3" />
+            {tags.length === 0 ? <Tag className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
+            <span>{tags.length === 0 ? 'Add tags' : 'tag'}</span>
           </button>
         )}
 
@@ -155,15 +146,15 @@ export default function TagsBar({ note }) {
                 setTimeout(() => { setAdding(false); setInputValue('') }, 150)
               }}
               placeholder="Tag name…"
-              className="text-xs px-2.5 py-0.5 rounded-full border border-gray-200 dark:border-gray-700 bg-transparent outline-none text-gray-600 dark:text-gray-400 placeholder:text-gray-300 dark:placeholder:text-gray-700 w-28"
+              className="text-[13px] h-6 px-2 rounded-md border border-gray-200 dark:border-gray-700 bg-transparent outline-none focus:border-brown-300 dark:focus:border-brown-700 text-ink dark:text-gray-200 placeholder:text-graphite dark:placeholder:text-gray-600 w-28"
             />
             {autocompleteSuggestions.length > 0 && (
-              <div className="absolute top-full left-0 mt-1 z-50 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 rounded-xl shadow-lg overflow-hidden min-w-[140px]">
+              <div className="absolute top-full left-0 mt-1 z-50 p-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-[0_10px_30px_rgba(28,26,23,0.12)] min-w-[140px]">
                 {autocompleteSuggestions.slice(0, 6).map(s => (
                   <button
                     key={s}
                     onMouseDown={() => addTag(s)}
-                    className="w-full px-3 py-1.5 text-xs text-left text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+                    className="w-full h-7 px-2 rounded-md text-[13px] text-left text-ink dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
                   >
                     {s}
                   </button>
@@ -178,16 +169,16 @@ export default function TagsBar({ note }) {
           onClick={handleSuggest}
           disabled={!canSuggest}
           title={!noteText ? 'Add some content to get tag suggestions' : 'Suggest tags with AI'}
-          className={`flex items-center justify-center w-5 h-5 rounded-full transition-all duration-200 ${
+          className={`flex items-center justify-center w-5 h-5 rounded-md transition-all duration-200 ${
             suggesting
               ? 'cursor-wait opacity-60'
               : !noteText
-                ? 'cursor-not-allowed opacity-25'
-                : 'hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer'
+                ? 'cursor-not-allowed opacity-30'
+                : 'hover:bg-ai-wash dark:hover:bg-ai-dark-wash cursor-pointer'
           }`}
         >
           <Sparkle
-            className="w-4 h-4 transition-all duration-200 text-gray-900 dark:text-gray-100"
+            className="w-3.5 h-3.5 transition-all duration-200 text-ai dark:text-ai-dark"
             weight={suggesting ? 'fill' : 'regular'}
             style={suggesting ? { animation: 'tag-suggest-pulse 1s ease-in-out infinite' } : {}}
           />
@@ -202,7 +193,7 @@ export default function TagsBar({ note }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className="mt-2 text-[11px] text-red-400 dark:text-red-500"
+            className="mt-2 text-[12px] text-madder dark:text-madder-dark"
           >
             Couldn't generate suggestions. Try again.
           </motion.p>
@@ -220,8 +211,8 @@ export default function TagsBar({ note }) {
             className="mt-3"
           >
             <div className="flex items-center gap-1.5 mb-2">
-              <Sparkle className="w-2.5 h-2.5 text-brown-400 dark:text-brown-600 flex-shrink-0" weight="fill" />
-              <span className="text-xs font-semibold text-gray-500 dark:text-gray-400">Suggested</span>
+              <Sparkle className="w-2.5 h-2.5 text-ai dark:text-ai-dark flex-shrink-0" weight="fill" />
+              <span className="text-[13px] font-semibold text-ai dark:text-ai-dark">Suggested</span>
               <button
                 onClick={() => setAISuggestions([])}
                 title="Dismiss"
@@ -243,7 +234,7 @@ export default function TagsBar({ note }) {
                     whileHover={{ scale: 1.03, y: -1 }}
                     whileTap={{ scale: 0.96 }}
                     onClick={() => acceptSuggestion(s)}
-                    className="ai-tag-pill flex items-center gap-1.5 pl-2.5 pr-3 py-[5px] rounded-full text-xs font-medium"
+                    className="ai-tag-pill flex items-center gap-1.5 pl-2.5 pr-3 py-[5px] rounded-full text-[13px] font-medium"
                   >
                     <Sparkle className="w-2.5 h-2.5 flex-shrink-0" weight="fill" />
                     <span className="leading-none">{s}</span>

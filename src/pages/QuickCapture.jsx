@@ -1,6 +1,6 @@
 ﻿import { useEffect, useRef, useState } from 'react'
 import { gsap } from 'gsap'
-import { Sparkle, X } from '@phosphor-icons/react'
+import { X } from '@phosphor-icons/react'
 import { useTheme } from '../hooks/useTheme'
 import { markdownToHtml } from '../utils/markdownToHtml'
 
@@ -94,60 +94,46 @@ export default function QuickCapture() {
     }
   }
 
+  const canSave = value.trim().length > 0
+
   return (
     <div
       ref={containerRef}
-      className="w-screen flex flex-col rounded-2xl overflow-hidden shadow-2xl border border-amber-200/70 dark:border-amber-900/40 bg-[#fdf6e3] dark:bg-[#241f1a]"
+      className="w-screen flex flex-col rounded-xl overflow-hidden border border-rule dark:border-[#2e2c29] bg-white dark:bg-[#24221f]"
       style={{ height: MIN_HEIGHT }}
     >
-      {/* Drag handle / title bar — styled like a notebook label tab */}
+      {/* Drag handle / title bar */}
       <div
         ref={headerRef}
-        className="flex items-center justify-between px-4 py-2 bg-amber-100/70 dark:bg-amber-950/30 border-b border-amber-200/60 dark:border-amber-900/40 cursor-grab active:cursor-grabbing select-none"
+        className="flex items-center justify-between h-9 pl-4 pr-1.5 cursor-grab active:cursor-grabbing select-none"
         style={{ WebkitAppRegion: 'drag' }}
       >
         <div className="flex items-center gap-2">
-          <Sparkle className="w-3.5 h-3.5 text-amber-500" />
-          <span
-            className="text-xs font-semibold tracking-wide text-amber-800/80 dark:text-amber-400/80"
-          >
-            Quick Capture
+          <span className="w-1.5 h-1.5 rounded-full bg-brown-600 dark:bg-brown-400" />
+          <span className="text-[13px] font-semibold text-pencil dark:text-[#a8a399]">
+            Quick capture
           </span>
         </div>
-        <div className="flex items-center gap-1" style={{ WebkitAppRegion: 'no-drag' }}>
-          <button
-            onClick={discard}
-            className="w-5 h-5 rounded-full bg-red-400 hover:bg-red-500 flex items-center justify-center transition-colors"
-            title="Close"
-          >
-            <X className="w-2.5 h-2.5 text-red-900" />
-          </button>
-        </div>
+        <button
+          onClick={discard}
+          className="w-6 h-6 rounded-md flex items-center justify-center text-graphite dark:text-[#706b63] hover:text-ink dark:hover:text-[#ece8e1] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+          style={{ WebkitAppRegion: 'no-drag' }}
+          title="Close"
+          aria-label="Close"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
       </div>
 
-      {/* Page — ruled paper with a margin line, like a notebook sheet */}
+      {/* Writing area */}
       <div className="relative flex-1 min-h-0">
-        <div
-          className="absolute inset-0 pointer-events-none dark:hidden"
-          style={{
-            backgroundImage: `repeating-linear-gradient(to bottom, transparent, transparent ${LINE_HEIGHT - 1}px, rgba(96, 121, 232, 0.14) ${LINE_HEIGHT}px)`,
-          }}
-        />
-        <div
-          className="absolute inset-0 pointer-events-none hidden dark:block"
-          style={{
-            backgroundImage: `repeating-linear-gradient(to bottom, transparent, transparent ${LINE_HEIGHT - 1}px, rgba(255, 255, 255, 0.06) ${LINE_HEIGHT}px)`,
-          }}
-        />
-        <div className="absolute top-0 bottom-0 left-10 w-px bg-red-300/50 dark:bg-red-500/25 pointer-events-none" />
-
         <textarea
           ref={textareaRef}
           value={value}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           placeholder="Capture a quick note…"
-          className="absolute inset-0 resize-none bg-transparent pl-12 pr-4 py-2 text-sm text-gray-800 dark:text-gray-100 placeholder:text-muted dark:placeholder:text-gray-600 focus:outline-none overflow-y-auto"
+          className="absolute inset-0 resize-none bg-transparent px-4 pt-0.5 pb-2 text-[16px] text-ink dark:text-[#ece8e1] caret-brown-600 dark:caret-brown-400 placeholder:text-graphite dark:placeholder:text-[#706b63] focus:outline-none overflow-y-auto"
           style={{ WebkitAppRegion: 'no-drag', userSelect: 'text', lineHeight: `${LINE_HEIGHT}px` }}
           autoFocus
         />
@@ -156,9 +142,19 @@ export default function QuickCapture() {
       {/* Footer */}
       <div
         ref={footerRef}
-        className="px-4 py-1.5 border-t border-amber-200/40 dark:border-amber-900/30 text-[11px] italic text-amber-700/50 dark:text-amber-400/40 select-none"
+        className="flex items-center justify-between gap-3 h-11 pl-4 pr-2 border-t border-rule dark:border-[#2e2c29] bg-bench dark:bg-[#1a1917] select-none"
       >
-        Enter to save · Esc to dismiss
+        <span className="text-[13px] text-graphite dark:text-[#706b63] truncate">
+          Shift + Enter for a new line · Esc to dismiss
+        </span>
+        <button
+          onClick={submit}
+          disabled={!canSave}
+          className="flex items-center gap-2 h-7 pl-3 pr-1.5 rounded-md bg-brown-600 hover:bg-brown-700 dark:bg-brown-400 dark:hover:bg-brown-300 text-white dark:text-[#1a1917] text-[14px] font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors flex-shrink-0"
+        >
+          Save
+          <kbd className="h-[18px] px-1 rounded bg-white/20 dark:bg-black/15 font-sans text-[12px] leading-[18px]">Enter</kbd>
+        </button>
       </div>
     </div>
   )

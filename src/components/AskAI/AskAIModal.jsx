@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { v4 as uuidv4 } from 'uuid'
 import {
   Sparkle, X, ArrowUp, FileText, CaretDown, CaretLeft, CaretRight, PlusCircle,
-  Copy, Plus, ThumbsUp, ThumbsDown, Microphone, SlidersHorizontal,
+  Copy, Plus, ThumbsUp, ThumbsDown, ArrowRight,
   ClockCounterClockwise, Trash, ChatCircleText, PencilSimple,
   SidebarSimple, PictureInPicture, Check, ArrowClockwise, Key, Eye, EyeSlash,
 } from '@phosphor-icons/react'
@@ -86,21 +86,21 @@ function CodeBlock({ language, code }) {
   }
 
   return (
-    <div className="rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700">
-      <div className="flex items-center justify-between px-3 py-1.5 bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
-        <span className="text-[11px] font-mono text-muted">{language || 'text'}</span>
+    <div className="rounded-lg overflow-hidden border border-rule dark:border-gray-800">
+      <div className="flex items-center justify-between px-3 py-1 bg-bench dark:bg-gray-925 border-b border-rule dark:border-gray-800">
+        <span className="text-[12px] font-mono text-graphite dark:text-[#706b63]">{language || 'text'}</span>
         <button
           onClick={handleCopy}
-          className="flex items-center gap-1 text-[11px] text-muted hover:text-gray-600 dark:hover:text-muted transition-colors"
+          className="flex items-center gap-1 text-[12px] text-pencil dark:text-[#a8a399] hover:text-ink dark:hover:text-[#ece8e1] transition-colors"
         >
           {copied
-            ? <Check className="w-3 h-3 text-green-500" />
+            ? <Check className="w-3 h-3 text-[#3f7a4e]" />
             : <Copy className="w-3 h-3" />}
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <pre className="overflow-x-auto px-3 py-2.5 bg-gray-900 dark:bg-black/30">
-        <code className="font-mono text-[12px] text-gray-100 leading-relaxed whitespace-pre">{code}</code>
+      <pre className="overflow-x-auto px-3 py-2.5 bg-bench dark:bg-gray-925">
+        <code className="font-mono text-[13px] text-ink dark:text-[#ece8e1] leading-relaxed whitespace-pre">{code}</code>
       </pre>
     </div>
   )
@@ -117,7 +117,7 @@ function InlineText({ text, sources, onOpenNote }) {
         <button
           key={i}
           onClick={() => onOpenNote(source.id)}
-          className="inline-flex items-center justify-center mx-0.5 px-1.5 h-5 rounded-md text-[11px] font-medium bg-brown-100 dark:bg-brown-950/50 text-brown-700 dark:text-brown-400 hover:bg-brown-200 dark:hover:bg-brown-900/60 transition-colors align-middle"
+          className="inline-flex items-center justify-center mx-0.5 min-w-[16px] h-4 px-1 rounded text-[11px] font-semibold tabular-nums bg-ai-wash dark:bg-ai-dark-wash text-ai dark:text-ai-dark hover:bg-[#dfe3f6] dark:hover:bg-[#2e3150] transition-colors align-[2px]"
           title={source.title}
           aria-label={`Source ${citation[1]}: ${source.title}`}
         >
@@ -127,7 +127,7 @@ function InlineText({ text, sources, onOpenNote }) {
     }
     const code = part.match(/^`([^`]+)`$/)
     if (code) return (
-      <code key={i} className="mx-0.5 px-1.5 py-0.5 rounded-md text-[12px] font-mono bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400">
+      <code key={i} className="mx-0.5 px-1 py-0.5 rounded text-[13px] font-mono bg-bench dark:bg-gray-800 text-ink dark:text-[#ece8e1]">
         {code[1]}
       </code>
     )
@@ -138,7 +138,7 @@ function InlineText({ text, sources, onOpenNote }) {
 }
 
 function AnswerText({ text, sources, onOpenNote }) {
-  const baseText = 'text-sm text-gray-700 dark:text-muted leading-relaxed'
+  const baseText = 'text-[14px] leading-[22px] text-ink dark:text-[#ece8e1]'
   const segments = splitCodeBlocks(text)
 
   return (
@@ -506,18 +506,18 @@ export default function AskAIModal() {
   const panel = (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="flex items-center justify-between pl-2 pr-2 py-2.5 border-b border-gray-100 dark:border-gray-800 flex-shrink-0">
+      <div className="flex items-center justify-between h-12 pl-2 pr-2 border-b border-rule dark:border-gray-800 flex-shrink-0">
         <button
           onClick={() => setClockCounterClockwiseOpen(o => !o)}
-          className="flex items-center gap-1.5 min-w-0 pl-2 pr-2.5 py-1 rounded-lg hover:bg-gray-50 dark:hover:bg-white/[0.06] transition-colors"
+          className="flex items-center gap-1.5 min-w-0 pl-2 pr-2 h-8 rounded-md hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
         >
           {historyOpen
-            ? <CaretLeft className="w-3.5 h-3.5 text-muted flex-shrink-0" />
-            : <Sparkle className="w-4 h-4 text-brown-500 flex-shrink-0" />}
-          <h2 className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+            ? <CaretLeft className="w-3.5 h-3.5 text-pencil dark:text-[#a8a399] flex-shrink-0" />
+            : <Sparkle className="w-4 h-4 text-ai dark:text-ai-dark flex-shrink-0" weight="fill" />}
+          <h2 className="text-[14px] font-semibold text-ink dark:text-[#ece8e1] truncate">
             {historyOpen ? 'History' : 'Ask your notes'}
           </h2>
-          {!historyOpen && <CaretDown className="w-4 h-4 text-black dark:text-white flex-shrink-0" />}
+          {!historyOpen && <CaretDown className="w-3 h-3 text-graphite dark:text-[#706b63] flex-shrink-0" />}
         </button>
 
         <div className="flex items-center gap-0.5 flex-shrink-0">
@@ -527,15 +527,15 @@ export default function AskAIModal() {
             title="Conversation history"
             aria-label="Conversation history"
           >
-            <ClockCounterClockwise className="w-5 h-5 text-black dark:text-white" />
+            <ClockCounterClockwise className="w-4 h-4 text-pencil dark:text-[#a8a399]" />
           </button>
           <button onClick={copyTranscript} disabled={!thread.length} className="btn-icon disabled:opacity-30 disabled:cursor-not-allowed" title="Copy conversation" aria-label="Copy conversation">
             {transcriptCopied
-              ? <Check className="w-4 h-4 text-green-500" />
-              : <Copy className="w-5 h-5 text-black dark:text-white" />}
+              ? <Check className="w-4 h-4 text-[#3f7a4e]" />
+              : <Copy className="w-4 h-4 text-pencil dark:text-[#a8a399]" />}
           </button>
           <button onClick={newConversation} disabled={!thread.length} className="btn-icon disabled:opacity-30 disabled:cursor-not-allowed" title="New conversation" aria-label="New conversation">
-            <PlusCircle className="w-5 h-5 text-black dark:text-white" />
+            <PlusCircle className="w-4 h-4 text-pencil dark:text-[#a8a399]" />
           </button>
 
           {/* Layout switcher */}
@@ -546,7 +546,7 @@ export default function AskAIModal() {
               title="Chat layout"
               aria-label="Chat layout"
             >
-              {(() => { const L = LAYOUTS.find(l => l.id === layoutId) || LAYOUTS[0]; return <L.icon className="w-5 h-5 text-black dark:text-white" /> })()}
+              {(() => { const L = LAYOUTS.find(l => l.id === layoutId) || LAYOUTS[0]; return <L.icon className="w-4 h-4 text-pencil dark:text-[#a8a399]" /> })()}
             </button>
             <AnimatePresence>
               {layoutMenuOpen && (
@@ -555,17 +555,17 @@ export default function AskAIModal() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -4, scale: 0.97 }}
                   transition={{ duration: 0.1 }}
-                  className="absolute right-0 top-full mt-1.5 w-44 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-xl py-1.5 z-10"
+                  className="absolute right-0 top-full mt-1.5 w-44 bg-white dark:bg-gray-800 border border-rule dark:border-gray-700 rounded-[10px] shadow-[0_8px_24px_rgba(28,26,23,0.12)] p-1 z-10"
                 >
                   {LAYOUTS.map(({ id, label, icon: Icon }) => (
                     <button
                       key={id}
                       onClick={() => chooseLayout(id)}
-                      className="w-full flex items-center gap-3 px-3.5 py-2 text-sm text-gray-700 dark:text-muted hover:bg-gray-50 dark:hover:bg-white/[0.06] transition-colors"
+                      className="w-full flex items-center gap-2.5 px-2.5 h-8 rounded-md text-[14px] text-ink dark:text-[#ece8e1] hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
                     >
-                      <Icon className="w-5 h-5 text-black dark:text-white flex-shrink-0" />
+                      <Icon className="w-4 h-4 text-pencil dark:text-[#a8a399] flex-shrink-0" />
                       <span className="flex-1 text-left">{label}</span>
-                      {id === layoutId && <Check className="w-4 h-4 text-brown-500 flex-shrink-0" />}
+                      {id === layoutId && <Check className="w-3.5 h-3.5 text-ai dark:text-ai-dark flex-shrink-0" />}
                     </button>
                   ))}
                 </motion.div>
@@ -573,9 +573,9 @@ export default function AskAIModal() {
             </AnimatePresence>
           </div>
 
-          <div className="w-px h-4 bg-gray-200 dark:bg-gray-700 mx-0.5" />
+          <div className="w-px h-4 bg-rule dark:bg-gray-700 mx-1" />
           <button onClick={closeAskAI} className="btn-icon" title="Close" aria-label="Close">
-            <X className="w-5 h-5 text-black dark:text-white" />
+            <X className="w-4 h-4 text-pencil dark:text-[#a8a399]" />
           </button>
         </div>
       </div>
@@ -594,8 +594,8 @@ export default function AskAIModal() {
             >
               {history.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center gap-2 px-6">
-                  <ChatCircleText className="w-8 h-8 text-muted dark:text-gray-700" />
-                  <p className="text-sm text-muted dark:text-gray-600">No past conversations yet</p>
+                  <ChatCircleText className="w-7 h-7 text-graphite dark:text-[#706b63]" />
+                  <p className="text-[14px] text-pencil dark:text-[#a8a399]">No past conversations yet</p>
                 </div>
               ) : (
                 <div className="space-y-0.5">
@@ -603,24 +603,22 @@ export default function AskAIModal() {
                     <button
                       key={conv.id}
                       onClick={() => openConversation(conv)}
-                      className={`group w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${
+                      className={`group w-full flex items-center gap-3 px-2.5 py-2 rounded-lg text-left transition-colors ${
                         conv.id === conversationId
                           ? 'bg-gray-100 dark:bg-white/[0.08]'
                           : 'hover:bg-gray-50 dark:hover:bg-white/[0.05]'
                       }`}
                     >
-                      <div className="w-8 h-8 rounded-full bg-brown-50 dark:bg-brown-950/40 flex items-center justify-center flex-shrink-0">
-                        <ChatCircleText className="w-4 h-4 text-brown-500" />
-                      </div>
+                      <ChatCircleText className="w-4 h-4 text-ai dark:text-ai-dark flex-shrink-0" />
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm text-gray-800 dark:text-gray-200 truncate">{truncate(conv.title, 56)}</p>
-                        <p className="text-xs text-muted dark:text-gray-600">
+                        <p className="text-[14px] font-medium text-ink dark:text-[#ece8e1] truncate">{truncate(conv.title, 56)}</p>
+                        <p className="text-[13px] text-graphite dark:text-[#706b63]">
                           {formatDate(conv.updatedAt)} · {conv.thread.length} {conv.thread.length === 1 ? 'message' : 'messages'}
                         </p>
                       </div>
                       <button
                         onClick={(e) => removeConversation(e, conv.id)}
-                        className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-muted hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-all flex-shrink-0"
+                        className="opacity-0 group-hover:opacity-100 p-1.5 rounded-md text-graphite hover:text-[#b4412f] hover:bg-[#b4412f]/10 transition-all flex-shrink-0"
                         title="Delete conversation"
                         aria-label="Delete conversation"
                       >
@@ -642,13 +640,13 @@ export default function AskAIModal() {
             >
               <div ref={scrollRef} onScroll={handleScroll} className="h-full overflow-y-auto px-4 py-4 space-y-5">
                 {thread.length === 0 && !loading && (
-                  <div className="h-full flex flex-col items-center justify-center text-center gap-3 px-2">
-                    <div className="w-11 h-11 rounded-full bg-brown-50 dark:bg-brown-950/40 flex items-center justify-center">
-                      <Sparkle className="w-5 h-5 text-brown-500" />
+                  <div className="h-full flex flex-col items-center justify-center text-center gap-3 px-4">
+                    <div className="w-10 h-10 rounded-full bg-ai-wash dark:bg-ai-dark-wash flex items-center justify-center">
+                      <Sparkle className="w-5 h-5 text-ai dark:text-ai-dark" weight="fill" />
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-gray-700 dark:text-muted">Ask anything about your notes</p>
-                      <p className="text-xs text-muted dark:text-gray-600 mt-1">
+                      <p className="text-[17px] leading-[24px] font-semibold text-ink dark:text-[#ece8e1]">Ask anything about your notes</p>
+                      <p className="text-[14px] leading-[21px] text-pencil dark:text-[#a8a399] mt-1.5">
                         {aiStatus === 'unconfigured'
                           ? 'Connect an AI provider below to get started'
                           : "I'll search what you've written and answer with sources, cited like [1]"}
@@ -664,13 +662,13 @@ export default function AskAIModal() {
                         initial={{ opacity: 0, scale: 0.97, y: 6 }}
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
-                        className="ml-auto w-full max-w-[92%]"
+                        className="w-full"
                       >
-                        <div className="rounded-2xl overflow-hidden bg-white dark:bg-gray-900 border border-brown-200 dark:border-brown-800/70 shadow-sm">
+                        <div className="rounded-[10px] overflow-hidden bg-white dark:bg-gray-800 border border-ai/40 dark:border-ai-dark/40 ring-2 ring-ai/10">
                           {/* Edit-mode label */}
                           <div className="flex items-center gap-1.5 px-4 pt-3 pb-1">
-                            <PencilSimple className="w-3 h-3 text-brown-400 dark:text-brown-500 flex-shrink-0" />
-                            <span className="text-[10px] font-semibold tracking-widest uppercase text-brown-400 dark:text-brown-500 select-none">
+                            <PencilSimple className="w-3 h-3 text-ai dark:text-ai-dark flex-shrink-0" />
+                            <span className="text-[11px] font-semibold tracking-widest uppercase text-ai dark:text-ai-dark select-none">
                               Editing
                             </span>
                           </div>
@@ -684,24 +682,24 @@ export default function AskAIModal() {
                               if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitEdit(i, editingText) }
                               if (e.key === 'Escape') { setEditingIndex(null); setEditingText('') }
                             }}
-                            className="w-full bg-transparent px-4 pb-3 pt-1.5 text-sm text-gray-900 dark:text-gray-100 outline-none resize-none leading-relaxed"
+                            className="w-full bg-transparent px-4 pb-3 pt-1.5 text-[14px] text-ink dark:text-[#ece8e1] outline-none resize-none leading-[22px]"
                             rows={Math.max(2, Math.min(6, (editingText.match(/\n/g) || []).length + 2))}
                           />
 
                           {/* Action bar */}
-                          <div className="flex items-center justify-between px-3 py-2 border-t border-gray-100 dark:border-gray-800">
+                          <div className="flex items-center justify-between px-3 py-2 border-t border-rule dark:border-gray-700">
                             <button
                               onClick={() => { setEditingIndex(null); setEditingText('') }}
-                              className="text-xs font-medium text-muted hover:text-gray-600 dark:hover:text-muted px-2.5 py-1 rounded-lg hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+                              className="text-[13px] font-medium text-pencil dark:text-[#a8a399] hover:text-ink dark:hover:text-[#ece8e1] px-2.5 h-7 rounded-md hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
                             >
                               Cancel
                             </button>
                             <div className="flex items-center gap-2.5">
-                              <span className="text-[11px] text-muted dark:text-gray-700 select-none">⏎ to send</span>
+                              <span className="text-[12px] text-graphite dark:text-[#706b63] select-none">Enter to send</span>
                               <button
                                 onClick={() => submitEdit(i, editingText)}
                                 disabled={!editingText.trim()}
-                                className="flex items-center justify-center w-7 h-7 rounded-lg bg-brown-600 hover:bg-brown-700 disabled:opacity-30 disabled:cursor-not-allowed text-white transition-colors"
+                                className="flex items-center justify-center w-7 h-7 rounded-md bg-ai hover:bg-[#3d478c] dark:bg-ai-dark dark:hover:bg-[#b7bef2] dark:text-[#1a1917] disabled:opacity-30 disabled:cursor-not-allowed text-white transition-colors"
                                 title="Send edit"
                                 aria-label="Send edit"
                               >
@@ -712,22 +710,22 @@ export default function AskAIModal() {
                         </div>
                       </motion.div>
                     ) : (
-                      <div className="flex items-center justify-end gap-1.5 group">
+                      <div className="flex items-start gap-1.5 group">
+                        <p className="flex-1 min-w-0 text-[14px] leading-[22px] font-semibold text-ink dark:text-[#ece8e1] whitespace-pre-wrap break-words">
+                          {turn.question}
+                        </p>
                         <button
                           onClick={() => { setEditingIndex(i); setEditingText(turn.question) }}
-                          className="opacity-0 group-hover:opacity-100 btn-icon !w-6 !h-6 transition-opacity flex-shrink-0"
+                          className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 btn-icon !p-1 transition-opacity flex-shrink-0"
                           title="Edit message"
                           aria-label="Edit message"
                         >
-                          <PencilSimple className="w-3 h-3 text-muted" />
+                          <PencilSimple className="w-3.5 h-3.5 text-graphite dark:text-[#706b63]" />
                         </button>
-                        <p className="text-sm font-medium text-gray-900 dark:text-gray-100 bg-gray-100 dark:bg-gray-800 rounded-full px-4 py-1.5 w-fit max-w-[85%] truncate">
-                          {turn.question}
-                        </p>
                       </div>
                     )}
                     {turn.error ? (
-                      <p className="text-sm text-red-500">⚠️ {turn.error}</p>
+                      <p className="text-[14px] leading-[21px] text-[#b4412f] dark:text-[#e07a68] border-l-2 border-[#b4412f] pl-3">{turn.error}</p>
                     ) : (() => {
                       const versions = getVersions(turn)
                       const vi = Math.min(turn.versionIndex ?? 0, versions.length - 1)
@@ -737,7 +735,7 @@ export default function AskAIModal() {
                           <AnswerText text={current.answer} sources={current.sources} onOpenNote={openNote} />
                           <div className="flex items-center gap-1 pt-0.5">
                             {versions.length > 1 && (
-                              <div className="flex items-center gap-0.5 mr-1 px-1 h-7 rounded-lg border border-gray-200 dark:border-gray-700">
+                              <div className="flex items-center gap-0.5 mr-1 px-1 h-7 rounded-md border border-rule dark:border-gray-700">
                                 <button
                                   onClick={() => setVersionIndex(i, vi - 1)}
                                   disabled={vi === 0}
@@ -747,7 +745,7 @@ export default function AskAIModal() {
                                 >
                                   <CaretLeft className="w-3 h-3 text-muted" />
                                 </button>
-                                <span className="text-[11px] text-muted select-none tabular-nums px-0.5">
+                                <span className="text-[12px] text-muted select-none tabular-nums px-0.5">
                                   {vi + 1}/{versions.length}
                                 </span>
                                 <button
@@ -763,7 +761,7 @@ export default function AskAIModal() {
                             )}
                             <button onClick={() => copyAnswer(i, current.answer)} className="btn-icon !w-7 !h-7" title="Copy answer" aria-label="Copy answer">
                               {copiedIndex === i
-                                ? <Check className="w-3.5 h-3.5 text-green-500" />
+                                ? <Check className="w-3.5 h-3.5 text-[#3f7a4e]" />
                                 : <Copy className="w-3.5 h-3.5 text-muted" />}
                             </button>
                             <button onClick={() => addToNote(current.answer)} className="btn-icon !w-7 !h-7" title="Add to note" aria-label="Add to note">
@@ -778,32 +776,37 @@ export default function AskAIModal() {
                             >
                               <ArrowClockwise className="w-3.5 h-3.5 text-muted" />
                             </button>
-                            <div className="w-px h-4 bg-gray-200 dark:bg-gray-700 mx-0.5" />
+                            <div className="w-px h-4 bg-rule dark:bg-gray-700 mx-0.5" />
                             <button onClick={() => setFeedback(i, 'up')} className="btn-icon !w-7 !h-7" title="Good response" aria-label="Good response">
                               <ThumbsUp
-                                className={`w-3.5 h-3.5 ${current.feedback === 'up' ? 'text-brown-500' : 'text-muted'}`}
+                                className={`w-3.5 h-3.5 ${current.feedback === 'up' ? 'text-ai dark:text-ai-dark' : 'text-muted'}`}
                                 weight={current.feedback === 'up' ? 'fill' : 'regular'}
                               />
                             </button>
                             <button onClick={() => setFeedback(i, 'down')} className="btn-icon !w-7 !h-7" title="Bad response" aria-label="Bad response">
                               <ThumbsDown
-                                className={`w-3.5 h-3.5 ${current.feedback === 'down' ? 'text-brown-500' : 'text-muted'}`}
+                                className={`w-3.5 h-3.5 ${current.feedback === 'down' ? 'text-ai dark:text-ai-dark' : 'text-muted'}`}
                                 weight={current.feedback === 'down' ? 'fill' : 'regular'}
                               />
                             </button>
                           </div>
                           {current.cited?.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5 pt-0.5">
-                              {current.cited.map(s => (
-                                <button
-                                  key={s.id}
-                                  onClick={() => openNote(s.id)}
-                                  className="flex items-center gap-1.5 text-xs pl-2 pr-3 py-1 rounded-full bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-muted hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
-                                >
-                                  <FileText className="w-3.5 h-3.5 flex-shrink-0" />
-                                  <span className="truncate max-w-[9rem]">{s.title}</span>
-                                </button>
-                              ))}
+                            <div className="border-l-2 border-ai/30 dark:border-ai-dark/30 pl-3 pt-0.5">
+                              <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-graphite dark:text-[#706b63] mb-0.5">Sources</p>
+                              {current.cited.map((s, ci) => {
+                                const n = (current.sources?.findIndex(x => x.id === s.id) ?? -1) + 1 || ci + 1
+                                return (
+                                  <button
+                                    key={s.id}
+                                    onClick={() => openNote(s.id)}
+                                    className="group w-full flex items-center gap-2 h-7 text-left text-[14px] text-ink dark:text-[#ece8e1] hover:text-ai dark:hover:text-ai-dark transition-colors"
+                                  >
+                                    <span className="w-4 flex-shrink-0 text-[12px] font-semibold tabular-nums text-ai dark:text-ai-dark">{n}</span>
+                                    <FileText className="w-3.5 h-3.5 flex-shrink-0 text-graphite dark:text-[#706b63] group-hover:text-ai dark:group-hover:text-ai-dark" />
+                                    <span className="truncate">{s.title || 'Untitled'}</span>
+                                  </button>
+                                )
+                              })}
                             </div>
                           )}
                         </div>
@@ -813,8 +816,8 @@ export default function AskAIModal() {
                 ))}
 
                 {loading && !thread.some(t => t.streaming) && (
-                  <div className="flex items-center gap-2 text-sm text-muted">
-                    <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                  <div className="flex items-center gap-2 text-[14px] text-pencil dark:text-[#a8a399]">
+                    <svg className="w-4 h-4 animate-spin text-ai dark:text-ai-dark" viewBox="0 0 24 24" fill="none">
                       <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
                       <path d="M12 2a10 10 0 0 0-10 10" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" opacity="0.3"/>
                     </svg>
@@ -829,7 +832,7 @@ export default function AskAIModal() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 6 }}
                   onClick={() => scrollToBottom()}
-                  className="absolute bottom-3 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-gray-900/90 dark:bg-gray-100/90 text-white dark:text-gray-900 flex items-center justify-center shadow-lg hover:bg-gray-900 dark:hover:bg-white transition-colors"
+                  className="absolute bottom-3 left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-white dark:bg-gray-800 border border-rule dark:border-gray-700 text-pencil dark:text-[#a8a399] flex items-center justify-center shadow-[0_4px_12px_rgba(28,26,23,0.12)] hover:text-ink dark:hover:text-[#ece8e1] transition-colors"
                   title="Jump to latest"
                   aria-label="Jump to latest"
                 >
@@ -844,16 +847,16 @@ export default function AskAIModal() {
       {/* Connect AI prompt — replaces suggestions + input when no key is configured */}
       {!historyOpen && aiStatus === 'unconfigured' && (
         <div className="px-4 pb-4 pt-2 flex-shrink-0">
-          <div className="rounded-2xl border border-gray-200 dark:border-gray-700/60 bg-white dark:bg-gray-900 p-4 space-y-3.5">
+          <div className="rounded-[10px] border border-rule dark:border-gray-700 border-l-2 border-l-ai dark:border-l-ai-dark bg-white dark:bg-gray-800 p-4 space-y-3.5">
 
             {/* Icon + heading */}
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-brown-50 dark:bg-brown-950/60 border border-brown-100 dark:border-brown-800/40 flex items-center justify-center flex-shrink-0">
-                <Sparkle className="w-4.5 h-4.5 text-brown-500" weight="fill" />
+              <div className="w-8 h-8 rounded-full bg-ai-wash dark:bg-ai-dark-wash flex items-center justify-center flex-shrink-0">
+                <Sparkle className="w-4 h-4 text-ai dark:text-ai-dark" weight="fill" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 leading-tight">Ask AI about your notes</p>
-                <p className="text-xs text-muted mt-0.5">
+                <p className="text-[14px] font-semibold text-ink dark:text-[#ece8e1] leading-tight">Ask AI about your notes</p>
+                <p className="text-[13px] text-pencil dark:text-[#a8a399] mt-0.5">
                   {electronService.isElectron
                     ? 'Add a free OpenRouter key to get started'
                     : 'Set OPENROUTER_API_KEY in the backend .env'}
@@ -871,7 +874,7 @@ export default function AskAIModal() {
                     onChange={e => setApiKey(e.target.value)}
                     onKeyDown={e => { if (e.key === 'Enter') connectAI() }}
                     placeholder="sk-or-v1-..."
-                    className="w-full text-xs pl-3 pr-9 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 outline-none focus:border-brown-300 focus:ring-2 focus:ring-brown-500/20 text-gray-900 dark:text-gray-100 font-mono placeholder:text-muted transition-all"
+                    className="w-full text-[13px] pl-3 pr-9 h-9 rounded-md border border-rule dark:border-gray-700 bg-bench dark:bg-gray-900 outline-none focus:border-ai/60 focus:ring-2 focus:ring-ai/15 dark:focus:border-ai-dark/60 text-ink dark:text-[#ece8e1] font-mono placeholder:text-graphite transition-all"
                   />
                   <button
                     type="button"
@@ -888,7 +891,7 @@ export default function AskAIModal() {
                   <button
                     onClick={connectAI}
                     disabled={!apiKey.trim() || connecting}
-                    className="px-4 py-2 text-xs font-semibold bg-brown-600 hover:bg-brown-700 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-lg transition-colors"
+                    className="px-3.5 h-8 text-[14px] font-medium bg-ai hover:bg-[#3d478c] dark:bg-ai-dark dark:hover:bg-[#b7bef2] dark:text-[#1a1917] disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-md transition-colors"
                   >
                     {connecting ? 'Connecting…' : 'Connect'}
                   </button>
@@ -901,15 +904,17 @@ export default function AskAIModal() {
 
       {/* Suggestion chips */}
       {!historyOpen && aiStatus !== 'unconfigured' && thread.length === 0 && (
-        <div className="px-4 pb-2.5 flex-shrink-0">
-          <div className="flex flex-col gap-1.5">
+        <div className="px-4 pb-2 flex-shrink-0">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-graphite dark:text-[#706b63] mb-1">Try asking</p>
+          <div className="border-t border-rule dark:border-gray-800">
             {SUGGESTIONS.map(s => (
               <button
                 key={s}
                 onClick={() => ask(s)}
-                className="self-start text-left text-xs px-3 py-1.5 rounded-full border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-muted hover:bg-gray-50 dark:hover:bg-white/[0.06] transition-colors whitespace-nowrap"
+                className="group w-full flex items-center justify-between gap-2 h-9 border-b border-rule dark:border-gray-800 text-left text-[14px] text-ink dark:text-[#ece8e1] hover:text-ai dark:hover:text-ai-dark transition-colors"
               >
-                {s}
+                <span className="truncate">{s}</span>
+                <ArrowRight className="w-3.5 h-3.5 flex-shrink-0 text-graphite dark:text-[#706b63] group-hover:text-ai dark:group-hover:text-ai-dark transition-colors" />
               </button>
             ))}
           </div>
@@ -918,40 +923,26 @@ export default function AskAIModal() {
 
       {/* Input */}
       {!historyOpen && aiStatus !== 'unconfigured' && (
-        <div className="px-3 pb-3 pt-1 flex-shrink-0">
-          <div className="rounded-2xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/70 px-3 pt-2.5 pb-2 focus-within:border-brown-300 dark:focus-within:border-brown-700 transition-colors">
+        <div className="px-3 pb-3 pt-1.5 flex-shrink-0">
+          <div className="flex items-end gap-2 rounded-[10px] border border-rule dark:border-gray-700 bg-white dark:bg-gray-800 pl-3 pr-1.5 py-1.5 focus-within:border-ai/60 focus-within:ring-2 focus-within:ring-ai/15 dark:focus-within:border-ai-dark/60 transition-all">
             <textarea
               ref={inputRef}
               value={question}
               onChange={e => setQuestion(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Do anything with AI…"
+              placeholder="Ask about your notes…"
               rows={1}
-              className="w-full bg-transparent outline-none resize-none text-sm text-gray-900 dark:text-gray-100 placeholder:text-muted dark:placeholder:text-gray-600 max-h-24"
+              className="flex-1 min-w-0 self-center bg-transparent outline-none resize-none py-1 text-[14px] leading-[20px] text-ink dark:text-[#ece8e1] placeholder:text-graphite dark:placeholder:text-[#706b63] max-h-24"
             />
-            <div className="flex items-center justify-between mt-1.5">
-              <div className="flex items-center gap-1">
-                <button className="btn-icon !w-7 !h-7" title="Add context" aria-label="Add context">
-                  <Plus className="w-5 h-5 text-black dark:text-white" />
-                </button>
-                <button className="flex items-center gap-1 px-2 h-7 rounded-lg text-xs text-muted hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">
-                  <SlidersHorizontal className="w-4.5 h-4.5 text-black dark:text-white" />
-                  Auto
-                </button>
-              </div>
-              <div className="flex items-center gap-0.5">
-                <button className="btn-icon !w-7 !h-7" title="Voice input" aria-label="Voice input">
-                  <Microphone className="w-5 h-5 text-black dark:text-white" />
-                </button>
-                <button
-                  onClick={() => ask(question)}
-                  disabled={!question.trim() || loading}
-                  className="flex items-center justify-center w-7 h-7 rounded-lg bg-brown-600 hover:bg-brown-700 disabled:opacity-30 disabled:cursor-not-allowed text-white transition-colors flex-shrink-0"
-                >
-                  <ArrowUp className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
+            <button
+              onClick={() => ask(question)}
+              disabled={!question.trim() || loading}
+              className="flex items-center justify-center w-7 h-7 rounded-md bg-ai hover:bg-[#3d478c] dark:bg-ai-dark dark:hover:bg-[#b7bef2] dark:text-[#1a1917] disabled:opacity-30 disabled:cursor-not-allowed text-white transition-colors flex-shrink-0"
+              title="Send"
+              aria-label="Send"
+            >
+              <ArrowUp className="w-4 h-4" weight="bold" />
+            </button>
           </div>
         </div>
       )}
@@ -973,14 +964,14 @@ export default function AskAIModal() {
         slotRef.current
       )}
 
-      {/* Floating mode: overlay that pops in from / retracts back into the FAB
-          (bottom-right origin). Plain conditional render (no AnimatePresence) so
-          switching back and forth always mounts/unmounts cleanly in both directions;
-          the closing phase plays the reverse scale animation before unmounting. */}
+      {/* Floating mode: bottom-right card with a short fade-and-rise (CSS keyframes
+          in index.css). Plain conditional render (no AnimatePresence) so switching
+          back and forth always mounts/unmounts cleanly in both directions; the
+          closing phase plays the reverse animation before unmounting. */}
       {phase !== 'closed' && layoutId === 'floating' && (
         <div className="fixed inset-0 z-50 pointer-events-none">
-          <div className={`pointer-events-auto absolute right-3 bottom-3 w-[30rem] h-[34rem] max-h-[calc(100%-1.5rem)] flex flex-col origin-bottom-right ${phase === 'closing' ? 'animate-scale-out' : 'animate-scale-in'}`}>
-            <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col h-full">
+          <div className={`pointer-events-auto absolute right-3 bottom-3 w-[30rem] h-[34rem] max-h-[calc(100%-1.5rem)] flex flex-col ${phase === 'closing' ? 'animate-rise-out' : 'animate-rise-in'}`}>
+            <div className="bg-white dark:bg-gray-900 border border-rule dark:border-gray-700 rounded-xl shadow-[0_16px_48px_rgba(28,26,23,0.18),0_2px_6px_rgba(28,26,23,0.08)] overflow-hidden flex flex-col h-full">
               {panel}
             </div>
           </div>

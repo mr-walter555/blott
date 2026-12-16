@@ -1,4 +1,12 @@
 import DOMPurify from 'dompurify'
+// Bundled font files (Vite emits them as assets and gives us their URL), so the
+// print window renders in Inter even offline.
+import interUrl from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url'
+import interItalicUrl from '@fontsource-variable/inter/files/inter-latin-opsz-italic.woff2?url'
+import monoUrl from '@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url'
+
+// The print window is about:blank — give it absolute URLs to the app's assets.
+const abs = (url) => new URL(url, window.location.href).href
 
 function escapeHtmlAttr(str) {
   return (str || '')
@@ -28,10 +36,13 @@ export function exportAsPDF(title, content) {
     FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form'],
     FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover'],
   })
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${safeTitle}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap" rel="stylesheet"><style>
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${safeTitle}</title><style>
+    @font-face { font-family: 'Inter Variable'; font-style: normal; font-weight: 100 900; font-display: block; src: url('${abs(interUrl)}') format('woff2-variations'); }
+    @font-face { font-family: 'Inter Variable'; font-style: italic; font-weight: 100 900; font-display: block; src: url('${abs(interItalicUrl)}') format('woff2-variations'); }
+    @font-face { font-family: 'JetBrains Mono Variable'; font-style: normal; font-weight: 100 800; font-display: block; src: url('${abs(monoUrl)}') format('woff2-variations'); }
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Google Sans', ui-sans-serif, system-ui, sans-serif; max-width: 700px; margin: 48px auto; padding: 0 32px; color: #111; line-height: 1.7; }
-    h1 { font-size: 2em; font-weight: 700; margin-bottom: 8px; }
+    body { font-family: 'Inter Variable', Inter, 'Segoe UI', system-ui, sans-serif; font-optical-sizing: auto; font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'kern', 'calt'; max-width: 700px; margin: 48px auto; padding: 0 32px; color: #1c1a17; line-height: 1.65; }
+    h1 { font-size: 2em; font-weight: 650; margin-bottom: 8px; }
     h2 { font-size: 1.5em; font-weight: 600; margin: 28px 0 8px; }
     h3 { font-size: 1.2em; font-weight: 600; margin: 20px 0 6px; }
     p  { margin-bottom: 14px; }
@@ -39,7 +50,8 @@ export function exportAsPDF(title, content) {
     li { margin-bottom: 4px; }
     strong { font-weight: 600; }
     em { font-style: italic; }
-    code { background: #f4f4f4; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 0.9em; }
+    code, pre { font-family: 'JetBrains Mono Variable', Consolas, monospace; font-feature-settings: normal; }
+    code { background: #f6f5f2; padding: 2px 6px; border-radius: 4px; font-size: 0.85em; }
     pre  { background: #f4f4f4; padding: 16px; border-radius: 6px; overflow-x: auto; margin-bottom: 14px; }
     blockquote { border-left: 3px solid #ccc; padding-left: 16px; color: #555; font-style: italic; margin-bottom: 14px; }
     hr { border: none; border-top: 1px solid #ddd; margin: 24px 0; }
@@ -50,7 +62,11 @@ export function exportAsPDF(title, content) {
   ${safeContent}
   </body></html>`)
   w.document.close()
-  setTimeout(() => { w.print() }, 250)
+  // Wait for the bundled fonts so the PDF isn't printed in a fallback face
+  // (capped, so a font problem can never block printing).
+  const fontsReady = w.document.fonts?.ready ?? Promise.resolve()
+  Promise.race([fontsReady, new Promise(r => setTimeout(r, 1500))])
+    .then(() => setTimeout(() => w.print(), 50))
 }
 
 export function exportAsMarkdown(title, content) {

@@ -1,6 +1,6 @@
 {
   "name": "blott",
-  "version": "1.1.12",
+  "version": "1.1.13",
   "private": true,
   "description": "AI-powered smart notepad desktop application",
   "author": "mr-walter555",
@@ -21,7 +21,14 @@
     "patch-icon": "node scripts/patch-electron-icon.js"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
     "@phosphor-icons/react": "^2.1.10",
+    "@tiptap/extension-table": "^2.27.2",
+    "@tiptap/extension-table-cell": "^2.27.2",
+    "@tiptap/extension-table-header": "^2.27.2",
+    "@tiptap/extension-table-row": "^2.27.2",
     "electron-context-menu": "^3.6.1",
     "electron-store": "^8.1.0",
     "electron-updater": "^6.8.9",
@@ -98,11 +105,15 @@
       "target": [
         {
           "target": "dmg",
-          "arch": ["universal"]
+          "arch": [
+            "universal"
+          ]
         },
         {
           "target": "zip",
-          "arch": ["universal"]
+          "arch": [
+            "universal"
+          ]
         }
       ],
       "icon": "assets/icon.icns"

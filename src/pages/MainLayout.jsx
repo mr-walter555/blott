@@ -3,29 +3,67 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { gsap } from 'gsap'
 import Sidebar from '../components/Sidebar/Sidebar'
 import NoteEditor from '../components/Editor/NoteEditor'
+import NoteList from '../components/NoteList/NoteList'
+import SettingsPage from '../components/Settings/SettingsPage'
 import { useUIStore } from '../store/uiStore'
 import { useNotesStore } from '../store/notesStore'
-import { Sparkle } from '@phosphor-icons/react'
+import { useNoteHousekeeping } from '../hooks/useNoteHousekeeping'
 
 const AI_SIDEBAR_WIDTH = 384 // px — matches w-96 / matches panel content width
+const SIDEBAR_WIDTH = 248
+const SIDEBAR_RAIL_WIDTH = 52
+const NOTE_LIST_WIDTH = 300 // keep in sync with NoteList.jsx
 
 export default function MainLayout() {
   const sidebarCollapsed = useUIStore(s => s.sidebarCollapsed)
   const focusMode        = useUIStore(s => s.focusMode)
-  const openAskAI        = useUIStore(s => s.openAskAI)
   const askAIOpen        = useUIStore(s => s.askAIOpen)
   const askAILayout      = useUIStore(s => s.askAILayout)
   const selectedNoteId   = useNotesStore(s => s.selectedNoteId)
+  const settingsOpen     = useUIStore(s => s.settingsOpen)
+  const closeSettings    = useUIStore(s => s.closeSettings)
+
+  // Trash auto-delete (30 days) and optional auto-archive — main window only.
+  useNoteHousekeeping()
+
+  // Picking a note (from Recents, the palette, a link…) leaves Settings.
+  const lastNoteRef = useRef(selectedNoteId)
+  useEffect(() => {
+    if (selectedNoteId !== lastNoteRef.current) {
+      lastNoteRef.current = selectedNoteId
+      if (selectedNoteId) closeSettings()
+    }
+  }, [selectedNoteId, closeSettings])
+
+  // The note-list column steps aside in focus mode and while Settings is open.
+  const listHidden = focusMode || settingsOpen
 
   const sidebarRef  = useRef(null)
+  const listRef     = useRef(null)
   const aiSlotRef   = useRef(null)
-  const sparkleRef  = useRef(null)
+
+  // ── Note-list column — hidden in focus mode, same motion as the sidebar ──
+  useLayoutEffect(() => {
+    if (!listRef.current) return
+    gsap.set(listRef.current, { width: listHidden ? 0 : NOTE_LIST_WIDTH, opacity: listHidden ? 0 : 1 })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!listRef.current) return
+    gsap.to(listRef.current, {
+      width:     listHidden ? 0 : NOTE_LIST_WIDTH,
+      opacity:   listHidden ? 0 : 1,
+      duration:  0.42,
+      ease:      'power3.out',
+      overwrite: 'auto',
+    })
+  }, [listHidden])
 
   // ── Left sidebar ──────────────────────────────────────────────────────
   useLayoutEffect(() => {
     if (!sidebarRef.current) return
     gsap.set(sidebarRef.current, {
-      width:   focusMode ? 0 : sidebarCollapsed ? 56 : 260,
+      width:   focusMode ? 0 : sidebarCollapsed ? SIDEBAR_RAIL_WIDTH : SIDEBAR_WIDTH,
       opacity: focusMode ? 0 : 1,
     })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -33,7 +71,7 @@ export default function MainLayout() {
   useEffect(() => {
     if (!sidebarRef.current) return
     gsap.to(sidebarRef.current, {
-      width:     focusMode ? 0 : sidebarCollapsed ? 56 : 260,
+      width:     focusMode ? 0 : sidebarCollapsed ? SIDEBAR_RAIL_WIDTH : SIDEBAR_WIDTH,
       opacity:   focusMode ? 0 : 1,
       duration:  0.42,
       ease:      'power3.out',
@@ -60,22 +98,8 @@ export default function MainLayout() {
     })
   }, [aiSidebarActive])
 
-  // ── FAB Sparkles twinkle ───────────────────────────────────────────────
-  useEffect(() => {
-    if (!sparkleRef.current) return
-    const tween = gsap.to(sparkleRef.current, {
-      scale:    1.18,
-      rotate:   15,
-      duration: 1.1,
-      ease:     'sine.inOut',
-      yoyo:     true,
-      repeat:   -1,
-    })
-    return () => tween.kill()
-  }, [])
-
   return (
-    <div className="flex flex-1 min-h-0 overflow-hidden bg-gray-50 dark:bg-gray-950">
+    <div className="flex flex-1 min-h-0 overflow-hidden bg-white dark:bg-gray-900">
       {/* Left sidebar */}
       <div
         ref={sidebarRef}
@@ -85,10 +109,30 @@ export default function MainLayout() {
         <Sidebar />
       </div>
 
+      {/* Note-list column */}
+      <div
+        ref={listRef}
+        className="flex-shrink-0 overflow-hidden"
+        style={{ willChange: 'width' }}
+      >
+        <NoteList />
+      </div>
+
       {/* Main content */}
       <div className="flex-1 flex flex-col overflow-hidden min-w-0">
         <AnimatePresence mode="wait">
-          {selectedNoteId ? (
+          {settingsOpen ? (
+            <motion.div
+              key="settings"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.12 }}
+              className="flex-1 flex overflow-hidden"
+            >
+              <SettingsPage />
+            </motion.div>
+          ) : selectedNoteId ? (
             <motion.div
               key={selectedNoteId}
               initial={{ opacity: 0 }}
@@ -104,13 +148,13 @@ export default function MainLayout() {
               key="empty"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="flex-1 flex items-center justify-center flex-col gap-3 bg-white dark:bg-gray-950"
+              className="flex-1 flex items-center justify-center flex-col gap-2 bg-white dark:bg-gray-900"
             >
-              <p className="text-sm font-medium text-muted dark:text-gray-600">No note selected</p>
-              <p className="text-xs text-muted dark:text-gray-700">
-                Press{' '}
-                <kbd className="px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-muted text-xs font-medium">Ctrl+N</kbd>
-                {' '}to create a new note
+              <p className="text-[23px] leading-[30px] font-semibold text-ink dark:text-[#ece8e1]">Nothing open</p>
+              <p className="text-[14px] text-pencil dark:text-gray-400">
+                Pick a note from the list, or press{' '}
+                <kbd className="px-1.5 py-0.5 rounded border border-gray-200 dark:border-gray-800 font-mono text-[12px] text-pencil dark:text-gray-400">Ctrl N</kbd>
+                {' '}to start a new one.
               </p>
             </motion.div>
           )}
@@ -124,25 +168,6 @@ export default function MainLayout() {
         className="flex-shrink-0 overflow-hidden border-l border-gray-200 dark:border-gray-800"
         style={{ willChange: 'width' }}
       />
-
-      {/* FAB — opens "Ask your notes" (hidden when AI sidebar is open) */}
-      {!focusMode && !aiSidebarActive && (
-        <motion.button
-          onClick={openAskAI}
-          initial={{ scale: 0, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          whileHover={{ scale: 1.08 }}
-          whileTap={{ scale: 0.94 }}
-          transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-          className="fixed bottom-6 right-6 z-40 bg-brown-50 dark:bg-brown-950 rounded-full shadow-lg border border-brown-100 dark:border-brown-800 flex items-center justify-center hover:shadow-xl transition-shadow"
-          style={{ width: 52, height: 52 }}
-          title="Ask your notes (Ctrl+Q)"
-        >
-          <span ref={sparkleRef} className="flex items-center justify-center">
-            <Sparkle className="w-6 h-6 text-brown-500" />
-          </span>
-        </motion.button>
-      )}
     </div>
   )
 }

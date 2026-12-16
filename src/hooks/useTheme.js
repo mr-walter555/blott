@@ -16,7 +16,7 @@ export function useTheme() {
 
   // Load the persisted theme choice once on mount — settings live in
   // electron-store inside the Monitor app, localStorage in the browser
-  // (mirrors the two branches SettingsModal.handleSave writes to)
+  // (mirrors the two branches SettingsPage.handleSave writes to)
   useEffect(() => {
     if (electronService.isElectron) {
       window.electronAPI.settings.get().then(settings => {

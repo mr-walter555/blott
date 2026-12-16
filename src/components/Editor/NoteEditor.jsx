@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { useEditor, EditorContent } from '@tiptap/react'
+import { useEditor, EditorContent, BubbleMenu } from '@tiptap/react'
+import { Sparkle, TextB, TextItalic, TextUnderline, TextStrikethrough, Highlighter, Link as LinkIcon, TextHTwo } from '@phosphor-icons/react'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import Highlight from '@tiptap/extension-highlight'
@@ -12,6 +13,10 @@ import CharacterCount from '@tiptap/extension-character-count'
 import TextStyle from '@tiptap/extension-text-style'
 import Color from '@tiptap/extension-color'
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
+import Table from '@tiptap/extension-table'
+import TableRow from '@tiptap/extension-table-row'
+import TableHeader from '@tiptap/extension-table-header'
+import TableCell from '@tiptap/extension-table-cell'
 import ResizableImage from './extensions/ResizableImage'
 import { createLowlight, common } from 'lowlight'
 import { useNotesStore } from '../../store/notesStore'
@@ -24,7 +29,10 @@ import { processText } from '../../services/aiService'
 import { AnimatePresence, motion } from 'framer-motion'
 import NoteHeader from './NoteHeader'
 import TagsBar from './TagsBar'
-import { getWordCount } from '../../utils/helpers'
+import { getWordCount, formatDate } from '../../utils/helpers'
+import { useWorkspaceStore } from '../../store/workspaceStore'
+import WorkspacePicker from '../common/WorkspacePicker'
+import LinkPopover from './LinkPopover'
 import { markdownToHtml } from '../../utils/markdownToHtml'
 import { handleLinkClick } from '../../utils/handleLinkClick'
 
@@ -41,13 +49,29 @@ function looksLikeCode(text) {
   return hasIndent && hasCodeMarkers
 }
 
+// Writing column: 680px of text inside 40px side padding.
+const PROSE_WIDTH = 680
+const PROSE_PAD = 40
+
+// Places AI cards in line with the writing column.
+function proseColumnBox(editorRect) {
+  const editorW    = editorRect?.width || window.innerWidth
+  const editorLeft = editorRect?.left  || 0
+  const contentW   = Math.min(PROSE_WIDTH + PROSE_PAD * 2, editorW)
+  return {
+    left:  editorLeft + (editorW - contentW) / 2 + PROSE_PAD,
+    width: contentW - PROSE_PAD * 2,
+  }
+}
+
 function AILoadingBar({ label, top, scrollRef, onStop }) {
-  const rect        = scrollRef.current?.getBoundingClientRect()
-  const editorW     = rect?.width  || window.innerWidth
-  const editorLeft  = rect?.left   || 0
-  const contentW    = Math.min(768, editorW)
-  const paddedLeft  = editorLeft + (editorW - contentW) / 2 + 32
-  const paddedWidth = contentW - 64
+  const { left, width } = proseColumnBox(scrollRef.current?.getBoundingClientRect())
+  // Esc cancels, same as the Cancel button.
+  useEffect(() => {
+    const handler = e => { if (e.key === 'Escape') onStop() }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [onStop])
   return (
     <motion.div
       key="ai-loading"
@@ -56,20 +80,132 @@ function AILoadingBar({ label, top, scrollRef, onStop }) {
       exit={{ opacity: 0, y: -4, transition: { duration: 0.15 } }}
       transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
       className="fixed z-50"
-      style={{ top, left: paddedLeft, width: paddedWidth }}
+      style={{ top, left, width: Math.min(width, 420) }}
     >
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm w-full">
-        <svg className="w-4 h-4 text-muted flex-shrink-0 animate-spin" viewBox="0 0 24 24" fill="none">
-          <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>
-          <path d="M12 2a10 10 0 0 0-10 10" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" opacity="0.3"/>
-        </svg>
-        <span className="text-sm text-muted flex-1">{label}…</span>
-        <button onMouseDown={e => { e.preventDefault(); onStop() }}
-          className="w-5 h-5 rounded bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 flex items-center justify-center flex-shrink-0 transition-colors" title="Stop" aria-label="Stop">
-          <div className="w-2.5 h-2.5 rounded-sm bg-gray-500 dark:bg-gray-300" />
-        </button>
+      <div className="flex flex-col gap-3 px-4 py-3.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 border-l-2 border-l-ai dark:border-l-ai-dark rounded-[10px] shadow-[0_10px_30px_rgba(28,26,23,0.08)]">
+        <div className="flex items-center gap-2">
+          <span className="flex-1 text-[13px] font-medium text-ai dark:text-ai-dark">{label}…</span>
+          <button
+            onMouseDown={e => { e.preventDefault(); onStop() }}
+            className="flex items-center gap-1.5 text-[13px] text-pencil dark:text-gray-400 hover:text-ink dark:hover:text-gray-100 transition-colors"
+            title="Cancel (Esc)"
+          >
+            Cancel <span className="font-mono text-[12px] text-graphite dark:text-gray-500">Esc</span>
+          </button>
+        </div>
+        <div className="flex flex-col gap-2" aria-hidden="true">
+          <div className="h-2 w-[92%] rounded bg-ai-wash dark:bg-ai-dark-wash animate-pulse" />
+          <div className="h-2 w-[78%] rounded bg-ai-wash dark:bg-ai-dark-wash animate-pulse" />
+          <div className="h-2 w-[54%] rounded bg-ai-wash dark:bg-ai-dark-wash animate-pulse" />
+        </div>
       </div>
     </motion.div>
+  )
+}
+
+// The workspace in the meta line — click to move the note (same list as
+// "Move to…" in the ⋯ menu). Read-only for trashed notes.
+function WorkspaceChip({ note, workspace }) {
+  const [open, setOpen] = useState(false)
+  const hasWorkspaces = useWorkspaceStore(s => Object.keys(s.workspaces).length > 0)
+
+  if (note.trashed) {
+    return workspace ? (
+      <span className="flex items-center gap-1.5 text-pencil dark:text-gray-400">
+        <span className="w-[7px] h-[7px] rounded-[2px]" style={{ background: workspace.color || '#9a968f' }} />
+        {workspace.name}
+      </span>
+    ) : null
+  }
+  // Nothing to offer until at least one workspace exists.
+  if (!workspace && !hasWorkspaces) return null
+
+  return (
+    <span className="relative">
+      <button
+        onClick={() => setOpen(o => !o)}
+        title="Move to another workspace"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className={`flex items-center gap-1.5 -mx-1.5 px-1.5 h-6 rounded-md transition-colors hover:bg-gray-100 dark:hover:bg-white/[0.06] ${
+          workspace ? 'text-pencil dark:text-gray-400' : 'text-graphite dark:text-gray-500'
+        }`}
+      >
+        {workspace
+          ? <span className="w-[7px] h-[7px] rounded-[2px]" style={{ background: workspace.color || '#9a968f' }} />
+          : <span className="w-[7px] h-[7px] rounded-[2px] border border-dashed border-gray-400 dark:border-gray-600" />}
+        {workspace ? workspace.name : 'No workspace'}
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute left-0 top-7 z-50 w-56 p-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-[0_10px_30px_rgba(28,26,23,0.12),0_1px_3px_rgba(28,26,23,0.08)]">
+            <WorkspacePicker note={note} onDone={() => setOpen(false)} />
+          </div>
+        </>
+      )}
+    </span>
+  )
+}
+
+// Contextual formatting toolbar shown over a text selection.
+function SelectionToolbar({ editor, hidden, onImprove }) {
+  const [linkOpen, setLinkOpen] = useState(false)
+  if (!editor) return null
+
+  // window.prompt isn't supported in Electron — use the in-app popover.
+  const setLink = () => setLinkOpen(true)
+
+  const Btn = ({ onClick, active, title, children }) => (
+    <button
+      onMouseDown={e => { e.preventDefault(); onClick(e) }}
+      title={title}
+      aria-label={title}
+      className={`w-7 h-7 flex items-center justify-center rounded-[5px] transition-colors ${
+        active ? 'bg-white/15 text-white' : 'text-[#f2efea] hover:bg-white/10'
+      }`}
+    >
+      {children}
+    </button>
+  )
+
+  return (
+    <>
+    <BubbleMenu
+      editor={editor}
+      tippyOptions={{ duration: 120, placement: 'top', offset: [0, 10] }}
+      shouldShow={({ editor, state }) => {
+        const { from, to, empty } = state.selection
+        if (empty || from === to) return false
+        if (!editor.isEditable) return false
+        if (editor.isActive('codeBlock') || editor.isActive('image')) return false
+        return state.doc.textBetween(from, to, ' ').trim().length > 0
+      }}
+    >
+      <div
+        className={`flex items-center gap-0.5 h-9 px-1 rounded-lg bg-ink dark:bg-[#2e2c29] shadow-[0_6px_20px_rgba(28,26,23,0.18),0_1px_2px_rgba(28,26,23,0.2)] ${hidden ? 'invisible' : ''}`}
+      >
+        <Btn title="Bold (Ctrl+B)" active={editor.isActive('bold')} onClick={() => editor.chain().focus().toggleBold().run()}><TextB className="w-4 h-4" weight="bold" /></Btn>
+        <Btn title="Italic (Ctrl+I)" active={editor.isActive('italic')} onClick={() => editor.chain().focus().toggleItalic().run()}><TextItalic className="w-4 h-4" /></Btn>
+        <Btn title="Underline (Ctrl+U)" active={editor.isActive('underline')} onClick={() => editor.chain().focus().toggleUnderline().run()}><TextUnderline className="w-4 h-4" /></Btn>
+        <Btn title="Strikethrough" active={editor.isActive('strike')} onClick={() => editor.chain().focus().toggleStrike().run()}><TextStrikethrough className="w-4 h-4" /></Btn>
+        <Btn title="Highlight" active={editor.isActive('highlight')} onClick={() => editor.chain().focus().toggleHighlight().run()}><Highlighter className="w-4 h-4" /></Btn>
+        <Btn title="Link" active={editor.isActive('link')} onClick={setLink}><LinkIcon className="w-4 h-4" /></Btn>
+        <Btn title="Heading" active={editor.isActive('heading', { level: 2 })} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}><TextHTwo className="w-4 h-4" /></Btn>
+        <div className="w-px h-4 bg-white/20 mx-1" />
+        <button
+          onMouseDown={e => { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); onImprove({ x: r.left, y: r.bottom }) }}
+          className="h-7 flex items-center gap-1.5 pl-2 pr-2.5 rounded-[5px] text-[14px] font-medium text-[#b7bef2] hover:bg-white/10 transition-colors"
+          title="Improve with AI"
+        >
+          <Sparkle className="w-3.5 h-3.5" weight="fill" />
+          Improve
+        </button>
+      </div>
+    </BubbleMenu>
+    {/* Portalled to <body>, so it stays put when the bubble menu hides */}
+    {linkOpen && <LinkPopover editor={editor} onClose={() => setLinkOpen(false)} />}
+    </>
   )
 }
 
@@ -152,6 +288,10 @@ export default function NoteEditor({ noteId }) {
       CharacterCount,
       TextStyle,
       Color,
+      Table.configure({ resizable: true }),
+      TableRow,
+      TableHeader,
+      TableCell,
     ],
     content: note?.content || '',
     editable: !note?.trashed,
@@ -237,9 +377,11 @@ export default function NoteEditor({ noteId }) {
 
   useEffect(() => {
     if (editor) {
-      const size = fontSize === 'small' ? '14px' : fontSize === 'large' ? '18px' : '16px'
+      const size = fontSize === 'small' ? '14px' : fontSize === 'large' ? '18px' : '17px'
       editor.view.dom.style.fontSize = size
-      editor.view.dom.style.fontFamily = (FONT_FAMILIES[fontFamily] || FONT_FAMILIES['google-sans']).value
+      const face = FONT_FAMILIES[fontFamily] || FONT_FAMILIES.sans
+      editor.view.dom.style.fontFamily = face.value
+      editor.view.dom.style.fontFeatureSettings = face.features
     }
   }, [editor, fontSize, fontFamily])
 
@@ -318,20 +460,20 @@ export default function NoteEditor({ noteId }) {
   }
 
   const wordCount = useMemo(() => getWordCount(content), [content])
-  const charCount = editor?.storage.characterCount?.characters() ?? 0
+  const workspace = useWorkspaceStore(s => (note?.workspaceId ? s.workspaces[note.workspaceId] : null))
 
   if (!note) return null
 
   return (
-    <div className="flex h-full bg-white dark:bg-gray-950 flex-1 overflow-hidden">
+    <div className="flex h-full bg-white dark:bg-gray-900 flex-1 overflow-hidden">
       <div className="flex flex-col flex-1 overflow-hidden">
-        <NoteHeader note={note} editor={editor} />
+        <NoteHeader note={note} editor={editor} saveStatus={saveStatus} />
 
         {!note.trashed && <EditorToolbar editor={editor} />}
 
         <div className="flex-1 flex overflow-hidden relative">
           <div className="flex-1 overflow-y-auto tiptap-scroll" ref={scrollRef} onScroll={handleScroll} style={{scrollbarWidth:'none'}}>
-          <div className={`mx-auto px-10 pt-10 pb-24 max-w-3xl`}>
+          <div className="mx-auto px-10 pt-7 pb-24" style={{ maxWidth: PROSE_WIDTH + PROSE_PAD * 2 }}>
             <input
               type="text"
               value={title}
@@ -339,8 +481,16 @@ export default function NoteEditor({ noteId }) {
               onKeyDown={handleTitleKeyDown}
               readOnly={note.trashed}
               placeholder="Untitled"
-              className={`w-full text-2xl font-bold text-gray-900 dark:text-gray-100 bg-transparent border-none outline-none placeholder:text-muted dark:placeholder:text-gray-700 mb-2 resize-none leading-tight ${note.trashed ? 'cursor-default' : ''}`}
+              className={`w-full text-[34px] leading-[42px] font-semibold text-ink dark:text-[#ece8e1] bg-transparent border-none outline-none placeholder:text-gray-300 dark:placeholder:text-gray-700 ${note.trashed ? 'cursor-default' : ''}`}
             />
+
+            {/* Meta line: workspace · edited · words */}
+            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 pt-3 pb-3 text-[13px]">
+              <WorkspaceChip note={note} workspace={workspace} />
+              <span className="text-graphite dark:text-gray-500">Edited {formatDate(note.updatedAt)}</span>
+              <span className="text-graphite dark:text-gray-500">{wordCount.toLocaleString()} {wordCount === 1 ? 'word' : 'words'}</span>
+            </div>
+
             <TagsBar note={note} />
             <div className="tiptap-editor" onContextMenu={handleContextMenu}>
               <EditorContent editor={editor} />
@@ -348,18 +498,27 @@ export default function NoteEditor({ noteId }) {
           </div>
           </div>
 
-          {/* Scroll indicator — fixed to the right, outside scroll area */}
-          <div className="flex flex-col items-center justify-center gap-1.5 pointer-events-none py-4 px-2 flex-shrink-0">
-            {Array.from({ length: 16 }, (_, i) => {
-              const active = Math.round(scrollPct * 15) === i
-              return (
-                <div key={i} className={`rounded-full transition-all duration-150 ${
-                  active ? 'w-4 bg-gray-600 dark:bg-gray-400' : 'w-3 bg-gray-300 dark:bg-gray-700'
-                }`} style={{ height: active ? 3 : 2 }} />
-              )
-            })}
+          {/* Scroll position — a single hairline track with a short thumb */}
+          <div className="w-3 flex-shrink-0 flex items-center justify-center pointer-events-none" aria-hidden="true">
+            <div className="relative w-[2px] h-24 rounded-full bg-gray-200 dark:bg-gray-800">
+              <div
+                className="absolute left-0 w-[2px] h-5 rounded-full bg-gray-400 dark:bg-gray-500 transition-[top] duration-150"
+                style={{ top: `calc(${scrollPct} * (100% - 20px))` }}
+              />
+            </div>
           </div>
         </div>
+
+        {/* Contextual formatting toolbar over a selection. Always mounted:
+            BubbleMenu moves its element elsewhere in the DOM, so unmounting it
+            conditionally (e.g. on trash) makes React's removeChild throw.
+            shouldShow already hides it when the note isn't editable. */}
+        <SelectionToolbar
+          editor={editor}
+          hidden={!!menuPos}
+          onImprove={pos => setMenuPos(pos)}
+        />
+
 
         {/* AI action menu */}
         <AnimatePresence>
@@ -398,24 +557,6 @@ export default function NoteEditor({ noteId }) {
             />
           ) : null}
         </AnimatePresence>
-
-        <div className="flex items-center justify-between px-8 py-2 border-t border-gray-100 dark:border-gray-800 text-xs text-muted flex-shrink-0">
-          <div className="flex items-center gap-3">
-            <span>{wordCount} words</span>
-            <span>{charCount} chars</span>
-          </div>
-          <span className={
-            saveStatus === 'error'   ? 'text-red-400' :
-            saveStatus === 'unsaved' ? 'text-amber-400' :
-            saveStatus === 'saving'  ? 'text-muted' :
-            'text-muted'
-          }>
-            {saveStatus === 'error'   ? 'Failed to save' :
-             saveStatus === 'unsaved' ? 'Unsaved changes' :
-             saveStatus === 'saving'  ? 'Saving…' :
-             'Auto-saved'}
-          </span>
-        </div>
       </div>
 
     </div>

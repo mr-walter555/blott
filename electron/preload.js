@@ -20,6 +20,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getAll: () => ipcRenderer.invoke('notes:getAll'),
     create: (data) => ipcRenderer.invoke('notes:create', data),
     update: (id, updates) => ipcRenderer.invoke('notes:update', id, updates),
+    // Saves fields without bumping updatedAt (lastOpenedAt, auto-archive).
+    updateMeta: (id, updates) => ipcRenderer.invoke('notes:updateMeta', id, updates),
     delete: (id) => ipcRenderer.invoke('notes:delete', id),
   },
 

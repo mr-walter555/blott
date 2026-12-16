@@ -11,18 +11,18 @@ function FormattedText({ text }) {
         const clean    = line.replace(/^[-*•]\s/, '')
         const parts    = clean.split(/(\*\*\*[^*]+?\*\*\*|\*\*[^*]+?\*\*|\*[^*]+?\*)/g).map((part, j) => {
           if (part.startsWith('**') && part.endsWith('**'))
-            return <strong key={j} className="font-semibold text-gray-900 dark:text-gray-100">{part.slice(2,-2)}</strong>
+            return <strong key={j} className="font-semibold">{part.slice(2,-2)}</strong>
           if (part.startsWith('*') && part.endsWith('*'))
             return <em key={j}>{part.slice(1,-1)}</em>
           return part
         })
         return isBullet ? (
           <div key={i} className="flex items-start gap-2.5">
-            <span className="mt-2 w-1.5 h-1.5 rounded-full bg-gray-400 dark:bg-gray-600 flex-shrink-0" />
-            <p className="text-sm text-gray-700 dark:text-muted leading-relaxed">{parts}</p>
+            <span className="mt-[11px] w-1 h-1 rounded-full bg-pencil dark:bg-gray-500 flex-shrink-0" />
+            <p className="text-[15px] leading-[25px] text-ink dark:text-[#ece8e1]">{parts}</p>
           </div>
         ) : (
-          <p key={i} className="text-sm text-gray-700 dark:text-muted leading-relaxed">{parts}</p>
+          <p key={i} className="text-[15px] leading-[25px] text-ink dark:text-[#ece8e1]">{parts}</p>
         )
       })}
     </div>
@@ -35,12 +35,17 @@ export default function AIResultPanel({
   onReplace, onInsertBelow, onDiscard, onRetry
 }) {
   const hasError = Boolean(result.error)
+  // Align with the 680px writing column (40px side padding), see NoteEditor.
   const editorW    = editorRect?.width  || window.innerWidth
   const editorLeft = editorRect?.left   || 0
-  const contentW   = Math.min(768, editorW)
-  const paddedLeft = editorLeft + (editorW - contentW) / 2 + 32
-  const paddedW    = contentW - 64
+  const contentW   = Math.min(680 + 80, editorW)
+  const paddedLeft = editorLeft + (editorW - contentW) / 2 + 40
+  const paddedW    = contentW - 80
   const top        = Math.min(y + 8, window.innerHeight - 380)
+
+  const primaryBtn   = 'h-7 flex items-center gap-1.5 px-3 rounded-md text-[13px] font-medium bg-ink hover:bg-[#33302b] dark:bg-gray-100 dark:hover:bg-white text-[#f2efea] dark:text-ink transition-colors'
+  const secondaryBtn = 'h-7 flex items-center gap-1.5 px-3 rounded-md text-[13px] font-medium border border-gray-200 dark:border-gray-700 text-ink dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors'
+  const iconBtn      = 'w-7 h-7 flex items-center justify-center rounded-md text-pencil dark:text-gray-400 hover:text-ink dark:hover:text-gray-100 hover:bg-gray-100 dark:hover:bg-white/[0.08] transition-colors'
 
   return (
     <motion.div
@@ -51,59 +56,59 @@ export default function AIResultPanel({
       className="fixed z-50"
       style={{ top, left: paddedLeft, width: paddedW }}
     >
-      <div className="bg-white dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-700 shadow-lg overflow-hidden">
+      <div className={`flex flex-col gap-3 px-4 py-3.5 bg-white dark:bg-gray-800 rounded-[10px] border border-gray-200 dark:border-gray-700 border-l-2 shadow-[0_10px_30px_rgba(28,26,23,0.08)] ${
+        hasError ? 'border-l-[#b4412f]' : 'border-l-ai dark:border-l-ai-dark'
+      }`}>
 
-        {/* Header row */}
-        <div className="flex items-center gap-2 px-4 pt-3.5 pb-1">
-          <Sparkle className="w-3.5 h-3.5 text-brown-500 flex-shrink-0" />
-          <span className="text-xs font-medium text-muted dark:text-gray-600">{actionLabel}</span>
-        </div>
-
-        {/* Result body */}
-        <div className="px-4 py-3 max-h-60 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
-          {hasError ? (
-            <p className="text-sm text-red-500 dark:text-red-400 leading-relaxed">⚠️ {result.error}</p>
-          ) : (
-            <FormattedText text={result.text} />
-          )}
-        </div>
-
-        {/* Footer — icon-first, minimal */}
-        <div className="flex items-center gap-1 px-3 py-2.5 border-t border-gray-100 dark:border-gray-800">
-          {!hasError && showReplace && (
-            <button
-              onMouseDown={e => { e.preventDefault(); onReplace() }}
-              className="flex items-center gap-1.5 text-xs font-semibold px-3.5 py-1.5 bg-gray-900 hover:bg-gray-700 dark:bg-gray-700 dark:hover:bg-gray-600 text-white rounded-lg transition-colors"
-            >
-              <Check className="w-3 h-3" />
-              Replace
-            </button>
-          )}
-          {!hasError && showInsert && (
-            <button
-              onMouseDown={e => { e.preventDefault(); onInsertBelow() }}
-              className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg transition-colors ${
-                showReplace
-                  ? 'text-muted border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-white/[0.06]'
-                  : 'font-semibold bg-gray-900 hover:bg-gray-700 dark:bg-gray-700 dark:hover:bg-gray-600 text-white'
-              }`}
-            >
-              <ArrowBendDownLeft className="w-3 h-3" />
-              Insert below
-            </button>
-          )}
-
-          {/* Right side icon buttons */}
-          <div className="flex items-center gap-0.5 ml-auto">
-            <button onMouseDown={e => { e.preventDefault(); onRetry() }}
-              className="p-1.5 rounded-lg text-muted hover:text-gray-600 dark:hover:text-muted hover:bg-gray-100 dark:hover:bg-white/[0.08] transition-colors" title="Retry" aria-label="Retry">
-              <ArrowCounterClockwise className="w-3.5 h-3.5" />
-            </button>
-            <button onMouseDown={e => { e.preventDefault(); onDiscard() }}
-              className="p-1.5 rounded-lg text-muted hover:text-gray-600 dark:hover:text-muted hover:bg-gray-100 dark:hover:bg-white/[0.08] transition-colors" title="Dismiss" aria-label="Dismiss">
-              <X className="w-3.5 h-3.5" />
-            </button>
+        {hasError ? (
+          <div className="flex flex-col gap-1.5">
+            <p className="text-[14px] font-semibold text-ink dark:text-gray-100">Couldn't complete {actionLabel.toLowerCase()}</p>
+            <p className="text-[14px] leading-[20px] text-pencil dark:text-gray-400">
+              Your text hasn't changed. {result.error}
+            </p>
           </div>
+        ) : (
+          <>
+            <div className="flex items-center gap-1.5">
+              <Sparkle className="w-3 h-3 text-ai dark:text-ai-dark flex-shrink-0" weight="fill" />
+              <span className="text-[13px] font-medium text-ai dark:text-ai-dark">{actionLabel}</span>
+            </div>
+            <div className="max-h-60 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
+              <FormattedText text={result.text} />
+            </div>
+          </>
+        )}
+
+        <div className="flex items-center gap-1.5 pt-0.5">
+          {hasError ? (
+            <>
+              <button onMouseDown={e => { e.preventDefault(); onRetry() }} className={primaryBtn}>Try again</button>
+              <button onMouseDown={e => { e.preventDefault(); onDiscard() }} className="h-7 px-3 rounded-md text-[13px] font-medium text-pencil dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors">Dismiss</button>
+            </>
+          ) : (
+            <>
+              {showReplace && (
+                <button onMouseDown={e => { e.preventDefault(); onReplace() }} className={primaryBtn}>
+                  <Check className="w-3 h-3" weight="bold" />
+                  Replace
+                </button>
+              )}
+              {showInsert && (
+                <button onMouseDown={e => { e.preventDefault(); onInsertBelow() }} className={showReplace ? secondaryBtn : primaryBtn}>
+                  <ArrowBendDownLeft className="w-3 h-3" />
+                  Insert below
+                </button>
+              )}
+              <div className="flex items-center gap-0.5 ml-auto">
+                <button onMouseDown={e => { e.preventDefault(); onRetry() }} className={iconBtn} title="Retry" aria-label="Retry">
+                  <ArrowCounterClockwise className="w-3.5 h-3.5" />
+                </button>
+                <button onMouseDown={e => { e.preventDefault(); onDiscard() }} className={iconBtn} title="Dismiss" aria-label="Dismiss">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </motion.div>

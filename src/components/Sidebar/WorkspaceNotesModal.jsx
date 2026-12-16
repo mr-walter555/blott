@@ -1,8 +1,9 @@
 ﻿import { useState, useMemo, useEffect, useRef } from 'react'
-import { MagnifyingGlass, Plus, FileText, X } from '@phosphor-icons/react'
+import { Plus, FileText, X } from '@phosphor-icons/react'
 import { useNotesStore } from '../../store/notesStore'
 import { useFocusTrap } from '../../hooks/useFocusTrap'
 import EmptyState from '../common/EmptyState'
+import ListSearch from '../common/ListSearch'
 
 export default function WorkspaceNotesModal({ workspace, anchorY, onClose }) {
   const [search, setSearch] = useState('')
@@ -52,26 +53,24 @@ export default function WorkspaceNotesModal({ workspace, anchorY, onClose }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="workspace-notes-modal-title"
-        className="fixed z-50 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-lg overflow-hidden flex flex-col"
+        className="fixed z-50 bg-white dark:bg-gray-800 border border-rule dark:border-gray-700 rounded-[10px] shadow-[0_12px_32px_rgba(28,26,23,0.16),0_1px_3px_rgba(28,26,23,0.08)] overflow-hidden flex flex-col"
         style={{ top, left: 268, width: 360, maxHeight: 440 }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 pt-3.5 pb-2 flex-shrink-0">
-          <div className="flex items-center gap-2">
-            <div className="w-5 h-5 rounded flex items-center justify-center text-xs font-bold flex-shrink-0"
-              style={{ background: (workspace.color || '#b45309') + '20', color: workspace.color || '#b45309' }}>
-              {(workspace.name || '?')[0].toUpperCase()}
-            </div>
-            <span id="workspace-notes-modal-title" className="text-sm font-semibold text-gray-800 dark:text-gray-200 truncate">{workspace.name}</span>
+        <div className="flex items-center justify-between pl-4 pr-2 pt-2.5 pb-2 flex-shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-2 h-2 rounded-[2px] flex-shrink-0" style={{ background: workspace.color || '#a4521a' }} />
+            <span id="workspace-notes-modal-title" className="text-[14px] font-semibold text-ink dark:text-[#ece8e1] truncate">{workspace.name}</span>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
             <button onClick={handleNewNote}
-              className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/[0.08] text-muted hover:text-gray-600 dark:hover:text-muted transition-colors"
+              className="p-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-white/[0.08] text-pencil dark:text-[#a8a399] hover:text-ink dark:hover:text-[#ece8e1] transition-colors"
               title="New note in workspace" aria-label="New note in workspace">
               <Plus className="w-4 h-4" />
             </button>
             <button onClick={onClose}
-              className="p-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-white/[0.08] text-muted hover:text-gray-600 dark:hover:text-muted transition-colors">
+              className="p-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-white/[0.08] text-pencil dark:text-[#a8a399] hover:text-ink dark:hover:text-[#ece8e1] transition-colors"
+              aria-label="Close">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -79,22 +78,11 @@ export default function WorkspaceNotesModal({ workspace, anchorY, onClose }) {
 
         {/* Search */}
         <div className="px-3 pb-2 flex-shrink-0">
-          <div className="flex items-center gap-2 px-3 py-2 bg-gray-100 dark:bg-white/[0.06] rounded-lg">
-            <MagnifyingGlass className="w-3.5 h-3.5 text-muted flex-shrink-0" />
-            <input
-              ref={inputRef}
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Search in workspace…"
-              className="flex-1 text-sm outline-none text-gray-700 dark:text-gray-200 placeholder:text-muted dark:placeholder:text-gray-600 bg-transparent"
-            />
-          </div>
+          <ListSearch inputRef={inputRef} value={search} onChange={setSearch} placeholder="Search in workspace…" />
         </div>
 
-        <div className="mx-3 border-t border-gray-100 dark:border-gray-800 mb-1 flex-shrink-0" />
-
         {/* Notes list */}
-        <div className="flex-1 overflow-y-auto pb-2" style={{ scrollbarWidth: 'none' }}>
+        <div className="flex-1 overflow-y-auto px-1.5 pb-1.5" style={{ scrollbarWidth: 'none' }}>
           {notes.length === 0 ? (
             <EmptyState
               icon={FileText}
@@ -103,7 +91,7 @@ export default function WorkspaceNotesModal({ workspace, anchorY, onClose }) {
               centered
               action={!search && (
                 <button onClick={handleNewNote}
-                  className="text-xs text-brown-500 hover:text-brown-600 font-medium transition-colors">
+                  className="text-[13px] text-brown-600 dark:text-brown-400 hover:text-brown-700 dark:hover:text-brown-300 font-medium transition-colors">
                   Create the first note
                 </button>
               )}
@@ -113,13 +101,13 @@ export default function WorkspaceNotesModal({ workspace, anchorY, onClose }) {
               <button
                 key={note.id}
                 onClick={() => openNote(note.id)}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 text-left transition-colors ${
-                  note.id === selectedNoteId ? 'bg-gray-100 dark:bg-white/[0.08]' : 'hover:bg-gray-50 dark:hover:bg-white/[0.06]'
+                className={`w-full flex items-center gap-2.5 px-2.5 h-9 rounded-md text-left transition-colors ${
+                  note.id === selectedNoteId ? 'bg-gray-100 dark:bg-white/[0.08]' : 'hover:bg-gray-100 dark:hover:bg-white/[0.06]'
                 }`}
               >
-                <FileText className="w-4 h-4 text-muted flex-shrink-0" />
-                <span className={`text-sm truncate ${
-                  note.id === selectedNoteId ? 'text-gray-900 dark:text-gray-100 font-medium' : 'text-gray-600 dark:text-muted'
+                <FileText className="w-4 h-4 text-graphite dark:text-[#706b63] flex-shrink-0" />
+                <span className={`text-[14px] truncate text-ink dark:text-[#ece8e1] ${
+                  note.id === selectedNoteId ? 'font-semibold' : ''
                 }`}>
                   {note.title || 'Untitled'}
                 </span>
@@ -129,8 +117,8 @@ export default function WorkspaceNotesModal({ workspace, anchorY, onClose }) {
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-2.5 border-t border-gray-100 dark:border-gray-800 flex-shrink-0">
-          <p className="text-xs text-muted dark:text-gray-600">{notes.length} {notes.length === 1 ? 'note' : 'notes'} in workspace</p>
+        <div className="px-4 h-9 flex items-center border-t border-rule dark:border-gray-700 bg-bench dark:bg-gray-925 flex-shrink-0">
+          <p className="text-[13px] text-graphite dark:text-[#706b63]">{notes.length} {notes.length === 1 ? 'note' : 'notes'} in workspace</p>
         </div>
       </div>
     </>

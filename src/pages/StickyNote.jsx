@@ -14,7 +14,7 @@ import Color from '@tiptap/extension-color'
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
 import { createLowlight, common } from 'lowlight'
 import ResizableImage from '../components/Editor/extensions/ResizableImage'
-import { X, Minus, CaretDown, PencilSimple, Palette } from '@phosphor-icons/react'
+import { X, Minus, CaretDown, PencilSimple } from '@phosphor-icons/react'
 import { useNotesStore } from '../store/notesStore'
 import { useTheme } from '../hooks/useTheme'
 import { NOTE_COLORS } from '../utils/noteColors'
@@ -164,7 +164,7 @@ export default function StickyNote({ noteId }) {
   const colorInfo = NOTE_COLORS[note.color] || NOTE_COLORS.default
   const bgClass = colorInfo.card
     ? `${colorInfo.card} ${colorInfo.cardDark}`
-    : 'bg-white dark:bg-gray-900'
+    : 'bg-white dark:bg-[#24221f]'
 
   const handleCollapse = () => {
     if (isCollapsed) {
@@ -204,19 +204,19 @@ export default function StickyNote({ noteId }) {
     }
   }
 
+  // Window controls and the bottom bar stay quiet until the sticky is hovered
+  // or focused (or the color picker is open), so the note reads as paper.
+  const reveal = colorPickerOpen
+    ? 'opacity-100'
+    : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+
   return (
-    <div className={`h-screen flex flex-col rounded-2xl overflow-hidden shadow-2xl border border-gray-100 dark:border-gray-800 ${bgClass}`}>
+    <div className={`group h-screen flex flex-col rounded-xl overflow-hidden border border-rule dark:border-[#2e2c29] ${bgClass}`}>
       {/* Header — drag region */}
       <div
-        className="flex items-start gap-2 px-4 pt-3.5 pb-2 cursor-grab active:cursor-grabbing select-none"
+        className="flex items-start gap-2 pl-4 pr-2 pt-3.5 pb-2 cursor-grab active:cursor-grabbing select-none"
         style={{ WebkitAppRegion: 'drag' }}
       >
-        {colorInfo.swatch && (
-          <span
-            className="mt-1.5 w-2 h-2 rounded-full flex-shrink-0"
-            style={{ background: colorInfo.swatch }}
-          />
-        )}
         <div className="flex-1 min-w-0">
           <input
             type="text"
@@ -225,71 +225,89 @@ export default function StickyNote({ noteId }) {
             onKeyDown={handleTitleKeyDown}
             placeholder="Untitled"
             style={{ WebkitAppRegion: 'no-drag' }}
-            className="w-full text-sm font-semibold text-gray-900 dark:text-gray-100 bg-transparent border-none outline-none placeholder:text-muted dark:placeholder:text-gray-700 truncate"
+            className="w-full text-[14px] leading-[20px] font-semibold text-ink dark:text-[#ece8e1] bg-transparent border-none outline-none placeholder:text-graphite dark:placeholder:text-[#706b63] truncate"
           />
-          <p className="text-xs text-muted mt-0.5">
-            Last update: {formatDate(note.updatedAt)}
+          <p className="text-[12px] leading-[17px] text-graphite dark:text-[#706b63] mt-0.5">
+            Edited {formatDate(note.updatedAt)}
           </p>
         </div>
-        <div className="flex items-center gap-1 flex-shrink-0" style={{ WebkitAppRegion: 'no-drag' }}>
-          <button onClick={handleCollapse} className="btn-icon" title={isCollapsed ? 'Expand' : 'Collapse'} aria-label={isCollapsed ? 'Expand' : 'Collapse'}>
-            {isCollapsed ? <CaretDown className="w-4 h-4" /> : <Minus className="w-4 h-4" />}
+        <div className={`flex items-center gap-0.5 flex-shrink-0 transition-opacity duration-150 ${reveal}`} style={{ WebkitAppRegion: 'no-drag' }}>
+          <button onClick={handleCollapse} className="w-7 h-7 rounded-md flex items-center justify-center text-pencil dark:text-[#a8a399] hover:text-ink dark:hover:text-[#ece8e1] hover:bg-black/[0.05] dark:hover:bg-white/[0.07] transition-colors" title={isCollapsed ? 'Expand' : 'Collapse'} aria-label={isCollapsed ? 'Expand' : 'Collapse'}>
+            {isCollapsed ? <CaretDown className="w-3.5 h-3.5" /> : <Minus className="w-3.5 h-3.5" />}
           </button>
-          <button onClick={handleClose} className="btn-icon" title="Close" aria-label="Close">
-            <X className="w-4 h-4" />
+          <button onClick={handleClose} className="w-7 h-7 rounded-md flex items-center justify-center text-pencil dark:text-[#a8a399] hover:text-ink dark:hover:text-[#ece8e1] hover:bg-black/[0.05] dark:hover:bg-white/[0.07] transition-colors" title="Close" aria-label="Close">
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
       {/* Content — directly editable */}
       {!isCollapsed && (
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-3 text-xs">
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-3 text-[14px] leading-[22px] text-ink dark:text-[#ece8e1]">
           <div className="tiptap-editor">
             <EditorContent editor={editor} />
           </div>
         </div>
       )}
 
-      {/* Color picker panel — shown inline above toolbar */}
+      {/* Color picker panel — shown inline above the bottom bar */}
       {!isCollapsed && colorPickerOpen && (
         <div
-          className="px-4 py-2.5 border-t border-gray-100 dark:border-gray-800"
+          className="px-4 py-2.5 border-t border-black/[0.06] dark:border-white/[0.06]"
           style={{ WebkitAppRegion: 'no-drag' }}
         >
-          <div className="grid grid-cols-5 gap-1.5">
-            {Object.entries(NOTE_COLORS).map(([key, color]) => (
-              <button
-                key={key}
-                onClick={() => handleColorChange(key)}
-                className={`w-6 h-6 rounded-full border-2 transition-transform hover:scale-110 ${
-                  (note.color || 'default') === key
-                    ? 'border-gray-500 dark:border-gray-300 scale-110'
-                    : 'border-gray-200 dark:border-gray-600'
-                }`}
-                style={{ background: color.swatch || '#f9fafb' }}
-                title={color.label}
-              />
-            ))}
+          <div className="grid grid-cols-5 gap-1.5 w-fit">
+            {Object.entries(NOTE_COLORS).map(([key, color]) => {
+              const selected = (note.color || 'default') === key
+              return (
+                <button
+                  key={key}
+                  onClick={() => handleColorChange(key)}
+                  className={`w-6 h-6 rounded-full transition-transform hover:scale-110 ${
+                    selected
+                      ? 'ring-2 ring-offset-2 ring-ink dark:ring-[#ece8e1] ring-offset-white dark:ring-offset-[#24221f]'
+                      : 'ring-1 ring-inset ring-black/10 dark:ring-white/15'
+                  }`}
+                  style={{ background: color.swatch || '#ffffff' }}
+                  title={color.label}
+                  aria-label={color.label}
+                  aria-pressed={selected}
+                />
+              )
+            })}
           </div>
         </div>
       )}
 
-      {/* Toolbar */}
+      {/* Bottom bar */}
       {!isCollapsed && <div
-        className="flex items-center px-4 py-2.5 border-t border-gray-100 dark:border-gray-800"
+        className={`flex items-center h-10 pl-2 pr-2 border-t border-black/[0.06] dark:border-white/[0.06] transition-opacity duration-150 ${reveal}`}
         style={{ WebkitAppRegion: 'no-drag' }}
       >
-        <button onClick={handleEdit} className="btn-icon" title="Edit in main editor" aria-label="Edit note">
-          <PencilSimple className="w-4 h-4" />
+        <button
+          onClick={handleEdit}
+          className="flex items-center gap-1.5 h-7 px-2 rounded-md text-[13px] font-medium text-pencil dark:text-[#a8a399] hover:text-ink dark:hover:text-[#ece8e1] hover:bg-black/[0.05] dark:hover:bg-white/[0.07] transition-colors"
+          title="Edit in main editor"
+          aria-label="Open in Blott"
+        >
+          <PencilSimple className="w-3.5 h-3.5" />
+          Open in Blott
         </button>
         <div className="flex-1" />
         <button
           onClick={() => setColorPickerOpen(o => !o)}
-          className={`btn-icon ${colorPickerOpen ? 'text-brown-500 dark:text-brown-400' : ''}`}
+          className={`flex items-center gap-1.5 h-7 px-2 rounded-md text-[13px] text-pencil dark:text-[#a8a399] hover:text-ink dark:hover:text-[#ece8e1] hover:bg-black/[0.05] dark:hover:bg-white/[0.07] transition-colors ${
+            colorPickerOpen ? 'bg-black/[0.05] dark:bg-white/[0.07] text-ink dark:text-[#ece8e1]' : ''
+          }`}
           title="Note color"
           aria-label="Note color"
+          aria-expanded={colorPickerOpen}
         >
-          <Palette className="w-4 h-4" />
+          <span
+            className="w-3 h-3 rounded-full ring-1 ring-inset ring-black/15 dark:ring-white/20"
+            style={{ background: colorInfo.swatch || '#ffffff' }}
+          />
+          {colorInfo.label}
         </button>
       </div>}
     </div>

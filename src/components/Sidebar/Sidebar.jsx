@@ -1,33 +1,111 @@
 import { useState, useRef } from 'react'
 import {
   GearSix, Plus, SidebarSimple, MagnifyingGlass,
-  CaretDown, CaretRight, Note, Star, ListDashes, Bookmarks,
-  DotsThree, Trash, PencilSimple, BookOpen, Archive, Question, Folder, Clock
+  CaretDown, CaretRight, Note, Star, ListDashes, PushPin, Sparkle,
+  DotsThree, Trash, PencilSimple, BookOpen, Archive, Question, Folder, Clock,
+  FolderSimple
 } from '@phosphor-icons/react'
 import toast from 'react-hot-toast'
 import { useShallow } from 'zustand/react/shallow'
 import { useUIStore } from '../../store/uiStore'
 import { useNotesStore } from '../../store/notesStore'
 import WorkspaceSection from './WorkspaceSection'
-import TrashModal from './TrashModal'
 import EmptyState from '../common/EmptyState'
 import { GUIDE_NOTE_ID } from '../../utils/guideNote'
+import { createNoteHere } from '../../utils/newNote'
+import WorkspacePicker from '../common/WorkspacePicker'
+import CountBadge from '../common/CountBadge'
 
 function NoteIcon({ note }) {
-  if (note.id === GUIDE_NOTE_ID) return <BookOpen className="w-5 h-5 text-amber-500 flex-shrink-0" />
+  if (note.id === GUIDE_NOTE_ID) return <BookOpen className="w-4 h-4 text-ochre dark:text-ochre-dark flex-shrink-0" />
   if (note.content?.includes('data-type="taskList"'))
-    return <ListDashes className="w-5 h-5 text-muted flex-shrink-0" />
-  return <Note className="w-5 h-5 text-muted flex-shrink-0" />
+    return <ListDashes className="w-4 h-4 text-graphite dark:text-gray-500 flex-shrink-0" />
+  return <Note className="w-4 h-4 text-graphite dark:text-gray-500 flex-shrink-0" />
+}
+
+// Small keyboard hint, e.g. "Ctrl N". Hidden in the collapsed rail.
+function Kbd({ children }) {
+  return (
+    <span className="font-mono text-[12px] text-graphite dark:text-gray-500 flex-shrink-0">{children}</span>
+  )
+}
+
+// One navigation row. In the collapsed rail it becomes a centred 32px icon button.
+function NavRow({ icon: Icon, label, onClick, count, countTone, hint, collapsed, active, iconClass, labelClass, title, trailing }) {
+  if (collapsed) {
+    return (
+      <button
+        onClick={onClick}
+        title={title || label}
+        aria-label={title || label}
+        className={`w-8 h-8 mx-auto flex items-center justify-center rounded-md transition-colors ${
+          active ? 'bg-gray-100 dark:bg-white/[0.06]' : 'hover:bg-gray-100 dark:hover:bg-white/[0.06]'
+        }`}
+      >
+        <Icon className={`w-4 h-4 ${iconClass || 'text-pencil dark:text-gray-400'}`} />
+      </button>
+    )
+  }
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      className={`w-full h-8 flex items-center gap-2.5 px-2 rounded-md text-left transition-colors ${
+        active ? 'bg-gray-100 dark:bg-white/[0.06]' : 'hover:bg-gray-100 dark:hover:bg-white/[0.06]'
+      }`}
+    >
+      <Icon className={`w-4 h-4 flex-shrink-0 ${iconClass || (active ? 'text-ink dark:text-gray-100' : 'text-pencil dark:text-gray-400')}`} />
+      <span className={`flex-1 min-w-0 truncate text-[14px] ${
+        labelClass || (active ? 'font-medium text-ink dark:text-gray-100' : 'text-pencil dark:text-gray-400')
+      }`}>
+        {label}
+      </span>
+      {trailing}
+      {count != null && count > 0 && (
+        // Fixed lane keeps counts right-aligned with the workspace rows below.
+        <span className="w-8 flex justify-end flex-shrink-0">
+          <CountBadge count={count} tone={countTone || (active ? 'active' : 'neutral')} />
+        </span>
+      )}
+      {hint && <Kbd>{hint}</Kbd>}
+    </button>
+  )
+}
+
+function SectionLabel({ children, onClick, expanded }) {
+  return (
+    <button
+      onClick={onClick}
+      className="w-full h-6 flex items-center gap-1 px-2 mt-4 mb-0.5 text-left group"
+    >
+      <span className="flex-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-graphite dark:text-gray-500">
+        {children}
+      </span>
+      {expanded != null && (
+        expanded
+          ? <CaretDown className="w-3 h-3 text-graphite opacity-0 group-hover:opacity-100 transition-opacity" />
+          : <CaretRight className="w-3 h-3 text-graphite" />
+      )}
+    </button>
+  )
 }
 
 export default function Sidebar() {
   const sidebarCollapsed   = useUIStore(s => s.sidebarCollapsed)
   const toggleSidebar      = useUIStore(s => s.toggleSidebar)
   const openGearSix        = useUIStore(s => s.openSettings)
+  const closeSettings      = useUIStore(s => s.closeSettings)
+  const settingsOpen       = useUIStore(s => s.settingsOpen)
   const openCommandPalette = useUIStore(s => s.openCommandPalette)
+  const openNotesList      = useUIStore(s => s.openNotesList)
+  const openAskAI          = useUIStore(s => s.openAskAI)
   const activeWorkspaceId  = useUIStore(s => s.activeWorkspaceId)
+  const listView           = useUIStore(s => s.listView)
+  // Which library row is showing in the note-list column (none while a workspace is).
+  const isListActive = (view) => !settingsOpen && !activeWorkspaceId && listView === view
+  // Opening a note always leaves Settings — even if that note is already selected.
+  const openNote = (id) => { setSelectedNote(id); closeSettings() }
 
-  const createNote      = useNotesStore(s => s.createNote)
   const setSelectedNote = useNotesStore(s => s.setSelectedNote)
   const selectedNoteId  = useNotesStore(s => s.selectedNoteId)
   const updateNote      = useNotesStore(s => s.updateNote)
@@ -47,13 +125,17 @@ export default function Sidebar() {
       .slice(0, 5)
   ))
 
+  const activeCount = useNotesStore(
+    s => Object.values(s.notes).filter(n => !n.trashed && !n.archived).length
+  )
+  const pinnedCount = useNotesStore(
+    s => Object.values(s.notes).filter(n => n.pinned && !n.trashed && !n.archived).length
+  )
   const trashedCount = useNotesStore(
     s => Object.values(s.notes).filter(n => n.trashed).length
   )
 
   const [workspacesExpanded, setWorkspacesExpanded] = useState(true)
-  const [favoritesExpanded, setFavoritesExpanded]   = useState(true)
-  const [trashAnchorY, setTrashAnchorY] = useState(null)
   const [menu,         setMenu]         = useState(null)
   const [renamingId,   setRenamingId]   = useState(null)
   const [renameValue,  setRenameValue]  = useState('')
@@ -67,280 +149,239 @@ export default function Sidebar() {
     setMenu({ noteId: note.id, x: rect.right + 8, y: rect.top })
   }
 
-  const handleNewNote = async () => {
-    const note = await createNote({ workspaceId: activeWorkspaceId || null })
-    setSelectedNote(note.id)
-  }
+  // Into the open workspace, if any (shared with Ctrl+N and the palette).
+  const handleNewNote = () => createNoteHere()
 
   const c = sidebarCollapsed
 
-  return (
-    <div className="h-full flex flex-col bg-gray-50 dark:bg-gray-925 border-r border-gray-200 dark:border-gray-800 select-none overflow-hidden w-full">
+  // A note row used by Recents and Favourites.
+  const renderNoteRow = (note) => (
+    <div key={note.id} className="relative group">
+      {renamingId === note.id ? (
+        <div className="flex items-center gap-2.5 h-8 px-2">
+          <NoteIcon note={note} />
+          <input
+            ref={renameRef}
+            value={renameValue}
+            onChange={e => setRenameValue(e.target.value)}
+            onKeyDown={e => {
+              if (e.key === 'Enter') { if (renameValue.trim()) updateNote(note.id, { title: renameValue.trim() }); setRenamingId(null) }
+              if (e.key === 'Escape') setRenamingId(null)
+            }}
+            onBlur={() => { if (renameValue.trim()) updateNote(note.id, { title: renameValue.trim() }); setRenamingId(null) }}
+            className="flex-1 min-w-0 text-[14px] bg-white dark:bg-gray-900 border border-brown-300 dark:border-brown-700 rounded px-1.5 py-0.5 outline-none text-ink dark:text-gray-100"
+            autoFocus
+          />
+        </div>
+      ) : (
+        <div
+          onClick={() => openNote(note.id)}
+          className={`w-full h-8 flex items-center gap-2.5 px-2 text-left rounded-md transition-colors cursor-pointer ${
+            note.id === selectedNoteId
+              ? 'bg-gray-100 dark:bg-white/[0.06]'
+              : 'hover:bg-gray-100 dark:hover:bg-white/[0.06]'
+          }`}
+        >
+          <NoteIcon note={note} />
+          <p className={`flex-1 min-w-0 text-[14px] truncate ${
+            note.id === selectedNoteId
+              ? 'font-medium text-ink dark:text-gray-100'
+              : 'text-pencil dark:text-gray-400'
+          }`}>
+            {note.title || 'Untitled'}
+          </p>
+          <button
+            onClick={e => openMenu(e, note)}
+            aria-label="Note options"
+            className="opacity-0 group-hover:opacity-100 focus:opacity-100 p-0.5 rounded hover:bg-gray-200 dark:hover:bg-gray-800 transition-opacity flex-shrink-0"
+            tabIndex={0}
+          >
+            <DotsThree className="w-4 h-4 text-pencil dark:text-gray-400" />
+          </button>
+        </div>
+      )}
+    </div>
+  )
 
-      {/* Header — toggle button always centered, stays put */}
-      <div className="flex items-center justify-between pt-4 pb-2 px-3">
-        <button onClick={toggleSidebar} className="btn-icon flex-shrink-0" title={c ? 'Expand sidebar' : 'Collapse sidebar'} aria-label={c ? 'Expand sidebar' : 'Collapse sidebar'}>
-          <SidebarSimple className="w-5 h-5 text-black dark:text-white" />
+  return (
+    <div className="h-full flex flex-col bg-gray-50 dark:bg-gray-950 border-r border-gray-200 dark:border-gray-800 select-none overflow-hidden w-full">
+
+      {/* Collapse toggle */}
+      <div className={`flex items-center pt-2.5 pb-1 ${c ? 'justify-center' : 'justify-end px-2'}`}>
+        <button
+          onClick={toggleSidebar}
+          className="w-7 h-7 flex items-center justify-center rounded-md text-pencil dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+          title={c ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={c ? 'Expand sidebar' : 'Collapse sidebar'}
+        >
+          <SidebarSimple className="w-4 h-4" />
         </button>
       </div>
 
-      {/* Search + New Note */}
-      <div className="pt-1 pb-3 px-1.5">
+      {/* Search + New note */}
+      <div className={`flex flex-col gap-1 pb-1 ${c ? 'items-center' : 'px-2'}`}>
         {c ? (
-          <div className="space-y-1.5">
-            <button onClick={openCommandPalette} title="Quick search" aria-label="Quick search" className="w-full flex items-center justify-center p-2 rounded-lg bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
-              <MagnifyingGlass className="w-5 h-5 text-black dark:text-white" />
-            </button>
-            <button onClick={handleNewNote} title="New Note" aria-label="New Note" className="w-full flex items-center justify-center p-2 rounded-lg bg-brown-600 hover:bg-brown-700 transition-colors">
-              <Plus className="w-5 h-5 text-white" />
-            </button>
-          </div>
+          <>
+            <NavRow collapsed icon={MagnifyingGlass} label="Search" title="Search (Ctrl F)" onClick={openCommandPalette} />
+            <NavRow collapsed icon={Plus} label="New note" title="New note (Ctrl N)" onClick={handleNewNote} iconClass="text-brown-600 dark:text-brown-400" />
+          </>
         ) : (
-          <div className="flex items-center gap-2 px-1.5">
+          <>
             <button
               onClick={openCommandPalette}
-              title="Quick search  ⌘K"
-              className="flex-1 flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-muted bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors min-w-0"
+              title="Search notes and commands (Ctrl F)"
+              className="w-full h-8 flex items-center gap-2 px-2 rounded-md bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 hover:border-gray-300 dark:hover:border-gray-700 transition-colors min-w-0"
             >
-              <MagnifyingGlass className="w-4 h-4 text-muted flex-shrink-0" />
-              <span className="truncate text-muted">Search notes…</span>
+              <MagnifyingGlass className="w-3.5 h-3.5 text-graphite dark:text-gray-500 flex-shrink-0" />
+              <span className="flex-1 text-left truncate text-[14px] text-graphite dark:text-gray-500">Search or jump to…</span>
+              <Kbd>Ctrl F</Kbd>
             </button>
-            <button
+            <NavRow
+              icon={Plus}
+              label="New note"
+              hint="Ctrl N"
               onClick={handleNewNote}
-              title="New Note  Ctrl+N"
-              aria-label="New Note (Ctrl+N)"
-              className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-lg bg-brown-600 hover:bg-brown-700 transition-colors shadow-sm"
-            >
-              <Plus className="w-4 h-4 text-white" />
-            </button>
-          </div>
+              iconClass="text-brown-600 dark:text-brown-400"
+              labelClass="font-medium text-brown-600 dark:text-brown-400"
+            />
+          </>
         )}
       </div>
 
-      <div className="mx-3 border-t border-gray-200 dark:border-gray-800 mb-1" />
+      {/* Scrollable nav */}
+      <div className={`flex-1 overflow-y-auto overflow-x-hidden pt-1.5 ${c ? 'flex flex-col items-center gap-1' : 'px-2'}`} style={{ scrollbarWidth: 'none' }}>
 
-      {/* Scrollable nav — icons always at px-3, never repositioned during GSAP animation */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden" style={{ scrollbarWidth: 'none' }}>
+        {/* Library */}
+        <div className={c ? 'flex flex-col items-center gap-1' : 'flex flex-col gap-px'}>
+          <NavRow collapsed={c} icon={Note} label="All notes" count={activeCount} active={isListActive('all')} onClick={() => openNotesList('all')} />
+          <NavRow
+            collapsed={c}
+            icon={Star}
+            label="Favourites"
+            count={favoriteNotes.length}
+            active={isListActive('favorites')}
+            onClick={() => openNotesList('favorites')}
+          />
+          <NavRow collapsed={c} icon={PushPin} label="Pinned" count={pinnedCount} active={isListActive('pinned')} onClick={() => openNotesList('pinned')} />
+          <NavRow
+            collapsed={c}
+            icon={Sparkle}
+            label="Ask your notes"
+            title="Ask your notes (Ctrl Q)"
+            hint="Ctrl Q"
+            onClick={openAskAI}
+            iconClass="text-ai dark:text-ai-dark"
+          />
+        </div>
 
         {/* Recents */}
-        <button
-          onClick={c ? toggleSidebar : undefined}
-          className="flex items-center gap-1.5 w-full px-4 pt-2 pb-1"
-          title={c ? 'Expand sidebar' : undefined}
-          style={{ cursor: c ? 'pointer' : 'default' }}
-        >
-          <Clock className="w-5 h-5 text-black dark:text-white flex-shrink-0" />
-          {!c && <span className="section-label">Recents</span>}
-        </button>
-
-        {!c && (
-          recentNotes.length === 0 ? (
-            <EmptyState message="No notes yet" className="py-3" />
-          ) : (
-            recentNotes.map(note => (
-              <div key={note.id} className="relative group">
-                {renamingId === note.id ? (
-                  <div className="flex items-center gap-2 px-3 py-2">
-                    <NoteIcon note={note} />
-                    <input
-                      ref={renameRef}
-                      value={renameValue}
-                      onChange={e => setRenameValue(e.target.value)}
-                      onKeyDown={e => {
-                        if (e.key === 'Enter') { if (renameValue.trim()) updateNote(note.id, { title: renameValue.trim() }); setRenamingId(null) }
-                        if (e.key === 'Escape') setRenamingId(null)
-                      }}
-                      onBlur={() => { if (renameValue.trim()) updateNote(note.id, { title: renameValue.trim() }); setRenamingId(null) }}
-                      className="flex-1 text-sm bg-white border border-brown-300 rounded px-1.5 py-0.5 outline-none text-gray-900"
-                      autoFocus
-                    />
-                  </div>
-                ) : (
-                  <div
-                    onClick={() => setSelectedNote(note.id)}
-                    className={`w-full flex items-center gap-2.5 mx-1.5 px-2.5 py-2 text-left rounded-lg transition-colors cursor-pointer ${
-                      note.id === selectedNoteId
-                        ? 'bg-gray-200/70 dark:bg-gray-800'
-                        : 'hover:bg-gray-100 dark:hover:bg-gray-800/50'
-                    }`}
-                  >
-                    <NoteIcon note={note} />
-                    <div className="flex-1 min-w-0">
-                      <p className={`text-sm font-medium truncate ${
-                        note.id === selectedNoteId
-                          ? 'text-gray-900 dark:text-gray-100'
-                          : 'text-muted'
-                      }`}>
-                        {note.title || 'Untitled'}
-                      </p>
-                    </div>
-                    <button
-                      onClick={e => openMenu(e, note)}
-                      className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition-all flex-shrink-0 focus:opacity-100"
-                      tabIndex={0}
-                    >
-                      <DotsThree className="w-4 h-4 text-muted" />
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))
-          )
+        {c ? (
+          <>
+            <div className="w-5 border-t border-gray-200 dark:border-gray-800 my-1.5" />
+            <NavRow collapsed icon={Clock} label="Recents" onClick={toggleSidebar} title="Expand sidebar" />
+          </>
+        ) : (
+          <>
+            <SectionLabel>Recents</SectionLabel>
+            {recentNotes.length === 0 ? (
+              <EmptyState message="No notes yet" className="py-2" />
+            ) : (
+              <div className="flex flex-col gap-px">{recentNotes.map(renderNoteRow)}</div>
+            )}
+          </>
         )}
-
-        {!c && <div className="mx-3 border-t border-gray-200 dark:border-gray-800 my-2" />}
-
-        {/* Favorites */}
-        <div className="px-1">
-          <button
-            onClick={c ? toggleSidebar : () => setFavoritesExpanded(!favoritesExpanded)}
-            className="sidebar-item w-full"
-          >
-            <Bookmarks className="w-5 h-5 flex-shrink-0 text-black dark:text-white" />
-            {!c && <span className="flex-1 text-left text-xs font-semibold text-muted uppercase tracking-wider">Favorites</span>}
-            {!c && (favoritesExpanded ? <CaretDown className="w-3 h-3" /> : <CaretRight className="w-3 h-3" />)}
-          </button>
-        </div>
-        {!c && favoritesExpanded && (
-          favoriteNotes.length === 0 ? (
-            <EmptyState message="No favourites yet" className="py-3" />
-          ) : (
-            <div className="space-y-0.5 py-1">
-              {favoriteNotes.map(note => (
-                <div key={note.id} className="relative group">
-                  <div
-                    onClick={() => setSelectedNote(note.id)}
-                    className={`w-full flex items-center gap-2.5 mx-1.5 px-2.5 py-2 text-left rounded-lg transition-colors cursor-pointer ${
-                      note.id === selectedNoteId
-                        ? 'bg-gray-200/70 dark:bg-gray-800'
-                        : 'hover:bg-gray-100 dark:hover:bg-gray-800/50'
-                    }`}
-                  >
-                    <Note className="w-5 h-5 text-muted flex-shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <p className={`text-sm font-medium truncate ${
-                        note.id === selectedNoteId
-                          ? 'text-gray-900 dark:text-gray-100'
-                          : 'text-muted'
-                      }`}>
-                        {note.title || 'Untitled'}
-                      </p>
-                    </div>
-                    <button
-                      onClick={e => openMenu(e, note)}
-                      className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition-all flex-shrink-0 focus:opacity-100"
-                      tabIndex={0}
-                    >
-                      <DotsThree className="w-4 h-4 text-muted" />
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )
-        )}
-
-        {!c && <div className="mx-3 border-t border-gray-200 dark:border-gray-800 my-2" />}
 
         {/* Workspaces */}
-        <div className="px-1">
-          <button
-            onClick={c ? toggleSidebar : () => setWorkspacesExpanded(!workspacesExpanded)}
-            className="sidebar-item w-full"
-          >
-            <Folder className="w-5 h-5 flex-shrink-0 text-black dark:text-white" />
-            {!c && <span className="flex-1 text-left text-xs font-semibold text-muted uppercase tracking-wider">Workspaces</span>}
-            {!c && (workspacesExpanded ? <CaretDown className="w-3 h-3" /> : <CaretRight className="w-3 h-3" />)}
-          </button>
-          {!c && workspacesExpanded && <WorkspaceSection />}
-        </div>
-
+        {c ? (
+          <NavRow collapsed icon={Folder} label="Workspaces" onClick={toggleSidebar} title="Expand sidebar" />
+        ) : (
+          <>
+            <SectionLabel onClick={() => setWorkspacesExpanded(!workspacesExpanded)} expanded={workspacesExpanded}>
+              Workspaces
+            </SectionLabel>
+            {workspacesExpanded && <WorkspaceSection />}
+          </>
+        )}
       </div>
 
       {/* Footer */}
-      <div className="pb-3 pt-2 border-t border-gray-200 dark:border-gray-800 flex flex-col gap-0.5 px-1">
-        <button
-          onClick={e => setTrashAnchorY(e.currentTarget.getBoundingClientRect().top)}
-          title="Trash"
-          aria-label="Trash"
-          className="sidebar-item w-full"
-        >
-          <Trash className="w-5 h-5 text-black dark:text-white flex-shrink-0" />
-          {!c && <span className="whitespace-nowrap">Trash</span>}
-          {trashedCount > 0 && !c && (
-            <span className="ml-auto text-xs text-muted">{trashedCount}</span>
-          )}
-        </button>
-        <button
-          onClick={openGearSix}
-          title="Settings"
-          aria-label="Settings"
-          className="sidebar-item w-full"
-        >
-          <GearSix className="w-5 h-5 text-black dark:text-white flex-shrink-0" />
-          {!c && <span className="whitespace-nowrap">Settings</span>}
-        </button>
-        <button
-          onClick={() => setSelectedNote(GUIDE_NOTE_ID)}
-          title="Help"
-          aria-label="Help"
-          className="sidebar-item w-full"
-        >
-          <Question className="w-5 h-5 text-black dark:text-white flex-shrink-0" />
-          {!c && <span className="whitespace-nowrap">Help</span>}
-        </button>
+      <div className={`py-2 border-t border-gray-200 dark:border-gray-800 flex flex-col gap-px ${c ? 'items-center gap-1' : 'mx-2'}`}>
+        <NavRow collapsed={c} icon={Archive} label="Archive" active={isListActive('archived')} onClick={() => openNotesList('archived')} />
+        <NavRow
+          collapsed={c}
+          icon={Trash}
+          label="Trash"
+          count={trashedCount}
+          countTone="danger"
+          active={isListActive('trash')}
+          onClick={() => openNotesList('trash')}
+        />
+        <NavRow collapsed={c} icon={GearSix} label="Settings" title="Settings (Ctrl ,)" hint="Ctrl ," active={settingsOpen} onClick={openGearSix} />
+        <NavRow collapsed={c} icon={Question} label="Help" onClick={() => openNote(GUIDE_NOTE_ID)} />
       </div>
 
-      {trashAnchorY !== null && (
-        <TrashModal anchorY={trashAnchorY} onClose={() => setTrashAnchorY(null)} />
-      )}
-
+      {/* Note context menu */}
       {menu && menuNote && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setMenu(null)} />
           <div
-            className="fixed z-50 bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-700 rounded-2xl shadow-md py-2 w-56"
+            className="fixed z-50 w-52 p-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-[0_10px_30px_rgba(28,26,23,0.12),0_1px_3px_rgba(28,26,23,0.08)]"
             style={{ top: menu.y, left: menu.x }}
           >
-            <div className="px-4 py-1.5 mb-1">
-              <p className="text-xs font-semibold text-muted">Note</p>
-            </div>
-
+            {menu.view === 'move' ? (
+              <WorkspacePicker
+                note={menuNote}
+                onBack={() => setMenu(m => ({ ...m, view: null }))}
+                onDone={() => setMenu(null)}
+              />
+            ) : (
+            <>
             <button
-              onClick={() => { updateNote(menuNote.id, { favorite: !menuNote.favorite }); setMenu(null); toast(menuNote.favorite ? 'Removed from favourites' : 'Added to favourites', { icon: <Star className="w-4 h-4 text-yellow-400" /> }) }}
-              className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 dark:text-muted hover:bg-gray-50 dark:hover:bg-white/[0.06] transition-colors"
+              onClick={() => { updateNote(menuNote.id, { favorite: !menuNote.favorite }); setMenu(null); toast(menuNote.favorite ? 'Removed from favourites' : 'Added to favourites', { icon: <Star className="w-4 h-4 text-[#c9a24a]" /> }) }}
+              className="w-full h-8 flex items-center gap-2.5 px-2.5 rounded-md text-[14px] text-ink dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
             >
-              <Star className={`w-4 h-4 ${menuNote.favorite ? 'text-yellow-400' : 'text-muted'}`} weight={menuNote.favorite ? 'fill' : 'regular'} />
+              <Star className={`w-4 h-4 ${menuNote.favorite ? 'text-[#c9a24a]' : 'text-pencil dark:text-gray-400'}`} weight={menuNote.favorite ? 'fill' : 'regular'} />
               {menuNote.favorite ? 'Remove from favourites' : 'Add to favourites'}
             </button>
 
             <button
               onClick={() => { setRenamingId(menuNote.id); setRenameValue(menuNote.title || ''); setMenu(null) }}
-              className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 dark:text-muted hover:bg-gray-50 dark:hover:bg-white/[0.06] transition-colors"
+              className="w-full h-8 flex items-center gap-2.5 px-2.5 rounded-md text-[14px] text-ink dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
             >
-              <PencilSimple className="w-4 h-4 text-muted" />
+              <PencilSimple className="w-4 h-4 text-pencil dark:text-gray-400" />
               Rename
             </button>
 
             <button
-              onClick={() => { archiveNote(menuNote.id, !menuNote.archived); setMenu(null); toast(menuNote.archived ? 'Note unarchived' : 'Note archived', { icon: <Archive className="w-4 h-4 text-muted" /> }) }}
-              className="w-full flex items-center gap-3 px-4 py-2 text-sm text-gray-700 dark:text-muted hover:bg-gray-50 dark:hover:bg-white/[0.06] transition-colors"
+              onClick={() => setMenu(m => ({ ...m, view: 'move' }))}
+              className="w-full h-8 flex items-center gap-2.5 px-2.5 rounded-md text-[14px] text-ink dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
             >
-              <Archive className={`w-4 h-4 ${menuNote.archived ? 'text-brown-500' : 'text-muted'}`} weight={menuNote.archived ? 'fill' : 'regular'} />
+              <FolderSimple className="w-4 h-4 text-pencil dark:text-gray-400" />
+              <span className="flex-1 text-left">Move to…</span>
+              <CaretRight className="w-3 h-3 text-graphite" />
+            </button>
+
+            <button
+              onClick={() => { archiveNote(menuNote.id, !menuNote.archived); setMenu(null); toast(menuNote.archived ? 'Note unarchived' : 'Note archived', { icon: <Archive className="w-4 h-4 text-pencil" /> }) }}
+              className="w-full h-8 flex items-center gap-2.5 px-2.5 rounded-md text-[14px] text-ink dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/[0.06] transition-colors"
+            >
+              <Archive className={`w-4 h-4 ${menuNote.archived ? 'text-brown-600' : 'text-pencil dark:text-gray-400'}`} weight={menuNote.archived ? 'fill' : 'regular'} />
               {menuNote.archived ? 'Unarchive' : 'Archive'}
             </button>
 
             {menuNote.id !== GUIDE_NOTE_ID && (
               <>
-                <div className="mx-3 my-1 border-t border-gray-100 dark:border-gray-700" />
+                <div className="mx-1.5 my-1 border-t border-gray-200 dark:border-gray-700" />
                 <button
-                  onClick={() => { trashNote(menuNote.id, true); setMenu(null); toast('Moved to Trash', { icon: <Trash className="w-4 h-4 text-red-500" /> }) }}
-                  className="w-full flex items-center gap-3 px-4 py-2 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+                  onClick={() => { trashNote(menuNote.id, true); setMenu(null); toast('Moved to Trash', { icon: <Trash className="w-4 h-4 text-[#b4412f]" /> }) }}
+                  className="w-full h-8 flex items-center gap-2.5 px-2.5 rounded-md text-[14px] text-madder dark:text-madder-dark hover:bg-madder-wash dark:hover:bg-madder-dark-wash transition-colors"
                 >
                   <Trash className="w-4 h-4" />
                   Move to Trash
                 </button>
               </>
+            )}
+            </>
             )}
           </div>
         </>

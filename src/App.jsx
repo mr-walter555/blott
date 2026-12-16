@@ -6,10 +6,7 @@ import MainLayout from './pages/MainLayout'
 import QuickCapture from './pages/QuickCapture'
 import StickyNote from './pages/StickyNote'
 import CommandPalette from './components/CommandPalette/CommandPalette'
-import SettingsModal from './components/Settings/SettingsModal'
 import WhatsNewModal from './components/common/WhatsNewModal'
-import NotesListModal from './components/common/NotesListModal'
-import TrashModal from './components/Sidebar/TrashModal'
 import AskAIModal from './components/AskAI/AskAIModal'
 import { useNotesStore } from './store/notesStore'
 import { useWorkspaceStore } from './store/workspaceStore'
@@ -27,22 +24,22 @@ const stickyNoteId = params.get('noteId')
 
 function UpdateToast({ t, title, description, primaryLabel, onPrimary, secondaryLabel = 'Dismiss', progress, dismissOnPrimary = true }) {
   return (
-    <div className="w-80 rounded-xl bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-lg p-4">
+    <div className="w-80 rounded-[10px] bg-white dark:bg-gray-800 border border-rule dark:border-gray-700 border-l-2 border-l-brown-600 dark:border-l-brown-400 shadow-[0_12px_32px_rgba(28,26,23,0.16),0_1px_3px_rgba(28,26,23,0.08)] p-4">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-sm font-semibold text-gray-900 dark:text-gray-100">{title}</p>
+        <p className="text-[14px] font-semibold text-ink dark:text-[#ece8e1]">{title}</p>
         <button
           onClick={() => toast.dismiss(t.id)}
-          className="text-muted hover:text-gray-600 dark:hover:text-gray-200 -m-1 p-1 rounded-md transition-colors"
+          className="text-graphite hover:text-ink dark:hover:text-[#ece8e1] -m-1 p-1 rounded-md transition-colors"
           aria-label="Dismiss"
         >
           <X size={14} />
         </button>
       </div>
-      <p className="text-xs text-muted mt-1">{description}</p>
+      <p className="text-[14px] leading-[21px] text-pencil dark:text-[#a8a399] mt-0.5">{description}</p>
       {progress != null && (
-        <div className="mt-3 h-1.5 w-full rounded-full bg-gray-100 dark:bg-gray-700 overflow-hidden">
+        <div className="mt-3 h-1 w-full rounded-full bg-bench dark:bg-gray-700 overflow-hidden">
           <div
-            className="h-full bg-gray-900 dark:bg-gray-100 rounded-full transition-[width] duration-300"
+            className="h-full bg-brown-600 dark:bg-brown-400 rounded-full transition-[width] duration-300"
             style={{ width: `${Math.round(progress)}%` }}
           />
         </div>
@@ -51,13 +48,13 @@ function UpdateToast({ t, title, description, primaryLabel, onPrimary, secondary
         <div className="flex gap-2 mt-3">
           <button
             onClick={() => { onPrimary(); if (dismissOnPrimary) toast.dismiss(t.id) }}
-            className="px-3 py-1.5 rounded-full bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 text-xs font-medium hover:opacity-90 transition-opacity"
+            className="h-7 px-3 rounded-md bg-ink dark:bg-[#ece8e1] text-white dark:text-[#1a1917] text-[13px] font-medium hover:bg-[#33302b] dark:hover:bg-white transition-colors"
           >
             {primaryLabel}
           </button>
           <button
             onClick={() => toast.dismiss(t.id)}
-            className="px-3 py-1.5 rounded-full border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-muted text-xs font-medium hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
+            className="h-7 px-3 rounded-md border border-rule dark:border-gray-700 text-ink dark:text-[#ece8e1] text-[13px] font-medium hover:bg-bench dark:hover:bg-white/5 transition-colors"
           >
             {secondaryLabel}
           </button>
@@ -78,11 +75,8 @@ export default function App() {
   const setSelectedNote = useNotesStore(s => s.setSelectedNote)
   const initWorkspaces = useWorkspaceStore(s => s.init)
   const commandPaletteOpen = useUIStore(s => s.commandPaletteOpen)
-  const settingsOpen = useUIStore(s => s.settingsOpen)
   const askAIOpen = useUIStore(s => s.askAIOpen)
   const askAILayout = useUIStore(s => s.askAILayout)
-  const notesListView = useUIStore(s => s.notesListView)
-  const closeNotesList = useUIStore(s => s.closeNotesList)
   const setUpdateStatus = useUIStore(s => s.setUpdateStatus)
   const openSettings = useUIStore(s => s.openSettings)
 
@@ -214,13 +208,6 @@ export default function App() {
       <AskAIModal />
       <AnimatePresence>
         {commandPaletteOpen && <CommandPalette key="cmd-palette" />}
-        {settingsOpen && <SettingsModal key="settings" />}
-        {notesListView === 'Trash2' && (
-          <TrashModal key="Trash2-modal" anchorY={96} onClose={closeNotesList} />
-        )}
-        {notesListView && notesListView !== 'Trash2' && (
-          <NotesListModal key="notes-list" view={notesListView} onClose={closeNotesList} />
-        )}
         {whatsNew && (
           <WhatsNewModal
             key="whats-new"
@@ -234,15 +221,16 @@ export default function App() {
         toastOptions={{
           duration: 3000,
           style: {
-            background: '#1f2937',
-            color: '#f9fafb',
+            background: '#1c1a17',
+            color: '#ece8e1',
             fontSize: '13px',
-            borderRadius: '10px',
-            padding: '10px 14px',
-            boxShadow: '0 4px 20px rgba(0,0,0,0.18)',
+            fontWeight: 500,
+            borderRadius: '8px',
+            padding: '8px 12px',
+            boxShadow: '0 8px 24px rgba(28,26,23,0.22)',
           },
-          success: { iconTheme: { primary: '#b45309', secondary: '#fff' } },
-          error:   { iconTheme: { primary: '#ef4444', secondary: '#fff' } },
+          success: { iconTheme: { primary: '#7fb48c', secondary: '#1c1a17' } },
+          error:   { iconTheme: { primary: '#e07a68', secondary: '#1c1a17' } },
         }}
       />
     </div>

@@ -10,7 +10,7 @@ export default function DeleteConfirmModal({ note, onConfirm, onCancel }) {
       <motion.div
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
         transition={{ duration: 0.15 }}
-        className="fixed inset-0 z-[60] bg-black/50"
+        className="fixed inset-0 z-[60] bg-[#1c1a17]/30 dark:bg-black/55"
         onClick={onCancel}
       />
       <div className="fixed inset-0 z-[60] flex items-center justify-center pointer-events-none">
@@ -23,31 +23,29 @@ export default function DeleteConfirmModal({ note, onConfirm, onCancel }) {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 6 }}
           transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-          className="pointer-events-auto w-full max-w-sm mx-4 bg-white dark:bg-gray-900 rounded-3xl shadow-2xl overflow-hidden"
+          className="pointer-events-auto w-full max-w-[400px] mx-4 bg-white dark:bg-gray-800 border border-rule dark:border-gray-700 rounded-xl shadow-[0_24px_64px_rgba(28,26,23,0.22),0_2px_8px_rgba(28,26,23,0.08)] overflow-hidden"
         >
-          {/* Icon + Copy */}
-          <div className="flex flex-col items-center px-7 pt-8 pb-6 text-center">
-            <div className="w-14 h-14 rounded-full bg-red-50 dark:bg-red-950/40 flex items-center justify-center mb-4">
-              <Trash className="w-7 h-7 text-red-500" />
-            </div>
-            <h3 id="delete-confirm-title" className="text-[15px] font-semibold text-gray-900 dark:text-gray-100 mb-2">Delete permanently?</h3>
-            <p className="text-sm text-muted leading-relaxed">
-              <span className="font-medium text-gray-700 dark:text-gray-200">"{note.title || 'Untitled'}"</span> will be gone forever and cannot be recovered.
+          {/* Copy */}
+          <div className="px-6 pt-5 pb-4">
+            <h3 id="delete-confirm-title" className="text-[15px] font-semibold text-ink dark:text-[#ece8e1] mb-1.5">Delete permanently?</h3>
+            <p className="text-[14px] leading-[21px] text-pencil dark:text-[#a8a399]">
+              <span className="font-medium text-ink dark:text-[#ece8e1]">"{note.title || 'Untitled'}"</span> will be gone forever and cannot be recovered.
             </p>
           </div>
 
           {/* Actions */}
-          <div className="flex items-center gap-2.5 px-5 pb-6">
+          <div className="flex items-center justify-end gap-2 px-6 pb-5">
             <button
               onClick={onCancel}
-              className="flex-1 px-4 py-2.5 text-sm rounded-xl border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-muted hover:bg-gray-50 dark:hover:bg-white/[0.06] font-medium transition-colors"
+              className="h-8 px-3.5 text-[14px] rounded-md border border-rule dark:border-gray-700 text-ink dark:text-[#ece8e1] hover:bg-bench dark:hover:bg-white/[0.06] font-medium transition-colors"
             >
               Cancel
             </button>
             <button
               onClick={onConfirm}
-              className="flex-1 px-4 py-2.5 text-sm rounded-xl bg-red-500 hover:bg-red-600 active:bg-red-700 text-white font-medium transition-colors"
+              className="flex items-center gap-1.5 h-8 px-3.5 text-[14px] rounded-md bg-[#b4412f] hover:bg-[#9c3727] active:bg-[#86301f] text-white font-medium transition-colors"
             >
+              <Trash className="w-3.5 h-3.5" />
               Delete forever
             </button>
           </div>

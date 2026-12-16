@@ -5,6 +5,17 @@ import { GUIDE_NOTE_ID, GUIDE_NOTE_VERSION, makeGuideNote } from '../utils/guide
 
 const FALLBACK_KEY = 'sn_notes'
 
+const HOUR = 60 * 60 * 1000
+const DAY = 24 * HOUR
+
+const toMs = (iso) => {
+  const t = iso ? Date.parse(iso) : NaN
+  return Number.isNaN(t) ? 0 : t
+}
+
+// The most recent sign a note is in use: edited, opened, or created.
+const lastUsedMs = (n) => Math.max(toMs(n.updatedAt), toMs(n.lastOpenedAt), toMs(n.createdAt))
+
 function loadLocal() {
   try {
     return JSON.parse(localStorage.getItem(FALLBACK_KEY) || '{}')
@@ -23,6 +34,8 @@ export const useNotesStore = create((set, get) => ({
   notes: {},
   selectedNoteId: null,
   loading: false,
+  // True once init() has finished (notes loaded or failed over to local).
+  ready: false,
   pendingNoteAppend: null,
 
   init: async () => {
@@ -65,11 +78,12 @@ export const useNotesStore = create((set, get) => ({
       set({
         notes,
         loading: false,
+        ready: true,
         selectedNoteId: isFirstLaunch ? GUIDE_NOTE_ID : null,
       })
     } catch (err) {
       console.error('Failed to load notes:', err)
-      set({ notes: loadLocal(), loading: false })
+      set({ notes: loadLocal(), loading: false, ready: true })
     }
   },
 
@@ -149,7 +163,73 @@ export const useNotesStore = create((set, get) => ({
     }
   },
 
-  setSelectedNote: (id) => set({ selectedNoteId: id }),
+  // Saves fields WITHOUT bumping updatedAt, so the note's "Edited" date and
+  // its place in the list stay put (used for lastOpenedAt and auto-archive).
+  updateNoteMeta: async (id, updates) => {
+    const existing = get().notes[id]
+    if (!existing) return
+    const updated = { ...existing, ...updates }
+    set(s => ({ notes: { ...s.notes, [id]: updated } }))
+    try {
+      if (electronService.isElectron) {
+        await window.electronAPI.notes.updateMeta(id, updates)
+      } else {
+        const notes = loadLocal()
+        notes[id] = updated
+        saveLocal(notes)
+      }
+    } catch (err) {
+      console.error('Failed to persist note metadata:', err)
+    }
+  },
+
+  // Records that a note was opened (at most once an hour per note).
+  markOpened: (id) => {
+    const note = get().notes[id]
+    if (!note || Date.now() - toMs(note.lastOpenedAt) < HOUR) return
+    get().updateNoteMeta(id, { lastOpenedAt: new Date().toISOString() })
+  },
+
+  setSelectedNote: (id) => {
+    set({ selectedNoteId: id })
+    if (id) get().markOpened(id)
+  },
+
+  // Archives notes not edited or opened for `days` days. Pinned notes,
+  // favourites, the guide and the open note are never moved. Returns the ids.
+  archiveInactive: (days) => {
+    const cutoff = Date.now() - days * DAY
+    const { notes, selectedNoteId } = get()
+    const ids = Object.values(notes)
+      .filter(n =>
+        !n.archived && !n.trashed && !n.pinned && !n.favorite &&
+        n.id !== GUIDE_NOTE_ID && n.id !== selectedNoteId &&
+        lastUsedMs(n) < cutoff)
+      .map(n => n.id)
+    const now = new Date().toISOString()
+    ids.forEach(id => get().updateNoteMeta(id, { archived: true, autoArchivedAt: now }))
+    return ids
+  },
+
+  // Undo for archiveInactive — also restarts their clock so they aren't
+  // immediately archived again on the next run.
+  unarchiveNotes: (ids) => {
+    const now = new Date().toISOString()
+    ids.forEach(id => get().updateNoteMeta(id, { archived: false, autoArchivedAt: null, lastOpenedAt: now }))
+  },
+
+  // Permanently deletes notes that have been in Trash for more than `days`.
+  // Notes trashed before trashedAt existed get their clock started now rather
+  // than being deleted on the first run of this version. Returns the count.
+  purgeTrash: (days = 30) => {
+    const cutoff = Date.now() - days * DAY
+    const trashed = Object.values(get().notes).filter(n => n.trashed && n.id !== GUIDE_NOTE_ID)
+    const now = new Date().toISOString()
+    trashed.filter(n => !n.trashedAt).forEach(n => get().updateNoteMeta(n.id, { trashedAt: now }))
+    const expired = trashed.filter(n => n.trashedAt && toMs(n.trashedAt) < cutoff)
+    expired.forEach(n => get().deleteNote(n.id))
+    return expired.length
+  },
 
   // Merges a note created outside this window (e.g. the global Quick Capture
   // popup) into the store — it's already persisted by the main process.
@@ -186,14 +266,15 @@ export const useNotesStore = create((set, get) => ({
 
   clearPendingNoteAppend: () => set({ pendingNoteAppend: null }),
 
-  archiveNote: (id, value) => get().updateNote(id, { archived: value, trashed: false }),
+  archiveNote: (id, value) => get().updateNote(id, { archived: value, trashed: false, autoArchivedAt: null }),
   trashNote: (id, value) => {
     if (id === GUIDE_NOTE_ID) return
-    get().updateNote(id, { trashed: value, archived: false })
+    get().updateNote(id, { trashed: value, archived: false, trashedAt: value ? new Date().toISOString() : null })
   },
-  restoreNote: (id) => get().updateNote(id, { trashed: false, archived: false }),
+  restoreNote: (id) => get().updateNote(id, { trashed: false, archived: false, trashedAt: null }),
 
   openAsFloating: (id) => {
+    get().markOpened(id)
     if (electronService.isElectron) {
       window.electronAPI.floating.open(id).catch(err => console.error('Failed to open sticky note:', err))
     }
@@ -203,7 +284,7 @@ export const useNotesStore = create((set, get) => ({
     const all = Object.values(get().notes)
     let list = all
 
-    if (view === 'Trash2') return list.filter(n => n.trashed)
+    if (view === 'trash') return list.filter(n => n.trashed)
     if (view === 'archived') return list.filter(n => n.archived && !n.trashed)
     if (view === 'favorites') list = list.filter(n => n.favorite && !n.trashed && !n.archived)
     else if (view === 'pinned') list = list.filter(n => n.pinned && !n.trashed && !n.archived)
